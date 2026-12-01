@@ -81,17 +81,43 @@ $originalForeground = [IntPtr]::Zero
 try { $originalForeground = [ScyzorykFocusGuard]::GetForegroundWindow() } catch {}
 
 $printerName = if ($hasTargetedPrinter) { $PrinterName.Trim() } else { Get-DefaultPrinterName }
-$jobIdsBefore = Get-PrintJobIds $printerName
 
 # Diagnostyka (2026-11-09, bizhub C258): sterownik i port drukarki w logu -
 # bez tego z print-log.txt nie dalo sie odroznic np. Microsoft IPP Class
 # Driver po WSD od sterownika producenta po TCP/IP.
-try {
-  $printerInfo = Get-Printer -Name $printerName -ErrorAction Stop
-  Write-PrintLog "Drukarka: '$printerName' | sterownik: $($printerInfo.DriverName) | port: $($printerInfo.PortName) | format papieru: $(if ($PaperKind) { $PaperKind } else { 'wg PDF (Sumatra)' })"
-} catch {
-  Write-PrintLog "Drukarka: '$printerName' - nie udalo sie odczytac sterownika/portu: $($_.Exception.Message)"
+$printerStatus = ""
+$printerInfo = $null
+if ($printerName) {
+  try {
+    $printerInfo = Get-Printer -Name $printerName -ErrorAction Stop
+    $printerStatus = [string]$printerInfo.PrinterStatus
+    Write-PrintLog "Drukarka: '$printerName' | sterownik: $($printerInfo.DriverName) | port: $($printerInfo.PortName) | status: $printerStatus"
+  } catch {
+    Write-PrintLog "Drukarka: '$printerName' - nie udalo sie odczytac sterownika/portu: $($_.Exception.Message)"
+  }
 }
+$printerWmi = Get-PrinterWmiInfo $printerName
+
+# Uniwersalny druk (2026-12-01): stany, w ktorych zadanie trafiloby do
+# kolejki Windows (a skrypt potwierdzilby "wyslano"), ale nic by nie wyszlo -
+# przerywamy z jasnym komunikatem, zamiast zglaszac falszywy sukces.
+$printerExists = ($null -ne $printerInfo -or $null -ne $printerWmi)
+$blockingReason = Get-PrinterBlockingReason -printerName $printerName -printerStatus $printerStatus -workOffline ([bool]($printerWmi -and $printerWmi.WorkOffline)) -printerExists $printerExists
+if ($blockingReason) {
+  Write-PrintLog "PRZERYWAM przed wyslaniem: $blockingReason"
+  throw "PRINT_PRINTER_BLOCKED: $blockingReason"
+}
+
+# Format papieru dopasowany do mozliwosci sterownika (patrz
+# Resolve-PrintPaperKind w PrintEngine.psm1): A3 na drukarce bez A3 -> A4.
+$requestedPaperKind = $PaperKind
+$paperSupport = if ($printerWmi) { Get-PaperSupportFromNames @($printerWmi.PrinterPaperNames) } else { $null }
+$PaperKind = Resolve-PrintPaperKind -requested $requestedPaperKind -support $paperSupport
+$paperSupportText = if ($paperSupport) { "A4: $($paperSupport.A4), A3: $($paperSupport.A3)" } else { "nieznane" }
+Write-PrintLog "Format papieru: z PDF '$requestedPaperKind' -> wysylany '$(if ($PaperKind) { $PaperKind } else { 'wg PDF (bez wymuszania)' })' | drukarka obsluguje: $paperSupportText"
+
+$queueBefore = New-PrintQueueSnapshot $printerName
+Write-PrintLog "Sledzenie kolejki: Id zadan $(if ($null -ne $queueBefore.JobIds) { 'TAK' } else { 'NIE' }) | licznik spoolera $(if ($null -ne $queueBefore.PrintedCount) { 'TAK' } else { 'NIE' })"
 
 # WAZNE: Sumatra i Ghostscript umieja drukowac TYLKO pliki PDF. Dla Worda
 # (.docx) i innych formatow proba przez ktoregokolwiek z nich zawsze
@@ -113,10 +139,26 @@ if ($isPdf) {
   # poprawnie wyliczone na realna nazwe drukarki domyslnej nawet gdy
   # $hasTargetedPrinter jest false, wiec Sumatra/Ghostscript moga byc uzyte
   # zawsze - Invoke-PrintWithShell nie jest juz nigdzie potrzebny.
-  $sent = Invoke-PrintWithSumatra -path $FilePath -targetPrinter $printerName -jobIdsBeforeSumatra $jobIdsBefore -paperKind $PaperKind
+  $sent = Invoke-PrintWithSumatra -path $FilePath -targetPrinter $printerName -queueSnapshot $queueBefore -paperKind $PaperKind
+  if (-not $sent) {
+    # Uniwersalny druk (2026-12-01): zanim wlaczy sie Ghostscript, sprawdzamy,
+    # czy Sumatra mimo bledu/zabicia nie przekazala JUZ zadania spoolerowi -
+    # inaczej ten sam dokument wychodzil dwa razy. Krotka chwila na
+    # odnotowanie zadania przez spooler.
+    $sumatraEvidence = $null
+    for ($i = 0; $i -lt 6 -and $null -eq $sumatraEvidence; $i++) {
+      $sumatraEvidence = Find-NewPrintJobEvidence $queueBefore
+      if ($null -eq $sumatraEvidence) { Start-Sleep -Milliseconds 500 }
+    }
+    if ($null -ne $sumatraEvidence) {
+      Write-PrintLog "Sumatra zglosila blad, ale zadanie juz jest w kolejce/wydrukowane ($($sumatraEvidence.Via)) - NIE wysylam drugi raz Ghostscriptem."
+      $sent = $true
+    }
+  }
   if (-not $sent) {
     Write-PrintLog "Sumatra nie wyslala - probuje Ghostscript"
-    $sent = Invoke-PrintWithGhostscript -path $FilePath -targetPrinter $printerName -jobIdsBeforeGs $jobIdsBefore -paperKind $PaperKind
+    $queueBeforeGs = New-PrintQueueSnapshot $printerName
+    $sent = Invoke-PrintWithGhostscript -path $FilePath -targetPrinter $printerName -queueSnapshot $queueBeforeGs -paperKind $PaperKind
     Write-PrintLog "Ghostscript wynik: $sent"
   }
   if (-not $sent) {
@@ -135,24 +177,33 @@ if ($isPdf) {
 Restore-Foreground $originalForeground
 
 $maxWaitMs = 20000
-$waited = 0
-$trackingAvailable = ($printerName -and $null -ne $jobIdsBefore)
+# Prawdziwy zegar (2026-12-01), nie suma samych Start-Sleep - kazde
+# odpytanie kolejki/licznika spoolera trwa od kilkudziesieciu do kilkuset ms,
+# wiec liczenie tylko uspien rozciagalo "20s" nawet do kilku minut.
+$confirmClock = [System.Diagnostics.Stopwatch]::StartNew()
+# Potwierdzenie: nowe Id w kolejce ALBO wzrost licznika wydrukowanych zadan
+# (szybkie drukarki TCP/IP zdazaja wydrukowac i usunac zadanie z kolejki,
+# zanim je zobaczymy) - patrz Find-NewPrintJobEvidence w PrintEngine.psm1.
+$trackingAvailable = Test-PrintQueueTrackable $queueBefore
 $jobConfirmed = $false
 
-while ($waited -lt $maxWaitMs) {
+while ($confirmClock.ElapsedMilliseconds -lt $maxWaitMs) {
+  $waited = $confirmClock.ElapsedMilliseconds
   Restore-Foreground $originalForeground
   if ($trackingAvailable) {
-    $jobIdsNow = Get-PrintJobIds $printerName
-    $newJobId = $null
-    if ($null -ne $jobIdsNow) {
-      foreach ($id in $jobIdsNow) { if (-not $jobIdsBefore.Contains($id)) { $newJobId = $id; break } }
-    }
-    if ($null -ne $newJobId) {
+    $evidence = Find-NewPrintJobEvidence $queueBefore
+    if ($null -ne $evidence) {
       $jobConfirmed = $true
-      try {
-        $newJob = Get-PrintJob -PrinterName $printerName -ID $newJobId -ErrorAction Stop
-        Write-PrintLog "Zadanie w kolejce: Id=$newJobId | dokument: $($newJob.DocumentName) | status: $($newJob.JobStatus) | stron: $($newJob.TotalPages) | rozmiar: $($newJob.Size) B"
-      } catch {}
+      if ($null -ne $evidence.JobId) {
+        try {
+          $newJob = Get-PrintJob -PrinterName $printerName -ID $evidence.JobId -ErrorAction Stop
+          Write-PrintLog "Zadanie w kolejce: Id=$($evidence.JobId) | dokument: $($newJob.DocumentName) | status: $($newJob.JobStatus) | stron: $($newJob.TotalPages) | rozmiar: $($newJob.Size) B"
+          $jobProblem = Get-PrintJobProblem ([string]$newJob.JobStatus)
+          if ($jobProblem) { Write-PrintLog "UWAGA: drukarka zglasza problem z zadaniem ($jobProblem) - wydruk ruszy dopiero po interwencji przy drukarce." }
+        } catch {}
+      } else {
+        Write-PrintLog "Zadanie potwierdzone licznikiem spoolera (drukarka zdazyla je juz wydrukowac i usunac z kolejki)."
+      }
       break
     }
   } elseif ($waited -ge 300) {
@@ -160,7 +211,6 @@ while ($waited -lt $maxWaitMs) {
   }
   $stepMs = if ($waited -lt 1500) { 15 } else { 80 }
   Start-Sleep -Milliseconds $stepMs
-  $waited += $stepMs
 }
 
 Restore-Foreground $originalForeground

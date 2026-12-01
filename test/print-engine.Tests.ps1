@@ -169,21 +169,48 @@ Describe "Jawny format papieru (2026-11-09, bizhub C258 - Letter/niestandardowy 
   }
 }
 
-Describe "Wait-ForPrintJobProgress - decyzje zabij/nie-zabij (audyt 2026-08-13, Flexi-archiwum2)" {
+Describe "Wait-ForPrintJobProgress - decyzje zabij/nie-zabij (audyt 2026-08-13, Flexi-archiwum2; snapshot 2026-12-01)" {
+  BeforeAll {
+    function New-TestSnapshot {
+      param([string]$PrinterName = "TestPrinter", $PrintedCount = $null)
+      return [pscustomobject]@{
+        PrinterName  = $PrinterName
+        JobIds       = (New-Object 'System.Collections.Generic.HashSet[int]')
+        PrintedCount = $PrintedCount
+      }
+    }
+  }
+
   It "zadanie pojawia sie w kolejce, PagesPrinted zostaje 0 - zwraca TRUE od razu, nie czeka na cala pule czasu" {
     $proc = New-TestProcess
     try {
-      Mock Get-PrintJob { return @([pscustomobject]@{ Id = 999; PagesPrinted = 0 }) } -ModuleName PrintEngine
+      Mock Get-PrintJob { return @([pscustomobject]@{ Id = 999; PagesPrinted = 0; JobStatus = "Spooling" }) } -ModuleName PrintEngine -ParameterFilter { -not $ID }
+      # Zadanie wciaz "Spooling" - procesu silnika NIE wolno zabic (uciecie dokumentu).
+      Mock Get-PrintJob { return [pscustomobject]@{ Id = 999; JobStatus = "Spooling" } } -ModuleName PrintEngine -ParameterFilter { $ID }
+      Mock Stop-Process { } -ModuleName PrintEngine
 
-      $before = New-Object 'System.Collections.Generic.HashSet[int]'
       $sw = [System.Diagnostics.Stopwatch]::StartNew()
-      $result = Wait-ForPrintJobProgress -proc $proc -targetPrinter "Flexi-archiwum2" -jobIdsBeforeStart $before -engineName "Test" -HardDeadlineSeconds 8
+      $result = Wait-ForPrintJobProgress -proc $proc -snapshot (New-TestSnapshot "Flexi-archiwum2") -engineName "Test" -HardDeadlineSeconds 8 -SpoolDeadlineSeconds 2
       $sw.Stop()
 
       $result | Should -Be $true
-      # Nie powinno czekac na pelne 8s - zadanie zostaje uznane za sukces
-      # przy PIERWSZYM odpytaniu kolejki.
-      ($sw.Elapsed.TotalSeconds -lt 4) | Should -Be $true
+      ($sw.Elapsed.TotalSeconds -lt 5) | Should -Be $true
+      Should -Invoke Stop-Process -ModuleName PrintEngine -Times 0
+    } finally {
+      try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
+    }
+  }
+
+  It "po zakonczeniu spoolowania zawieszony silnik (Sumatra na WSD) jest zamykany - nie zostaje osierocony proces" {
+    $proc = New-TestProcess
+    try {
+      Mock Get-PrintJob { return @([pscustomobject]@{ Id = 7; JobStatus = "Printing" }) } -ModuleName PrintEngine -ParameterFilter { -not $ID }
+      Mock Get-PrintJob { return [pscustomobject]@{ Id = 7; JobStatus = "Printing" } } -ModuleName PrintEngine -ParameterFilter { $ID }
+
+      $result = Wait-ForPrintJobProgress -proc $proc -snapshot (New-TestSnapshot) -engineName "Test" -HardDeadlineSeconds 8 -SpoolDeadlineSeconds 6
+      $result | Should -Be $true
+      $proc.WaitForExit(5000) | Out-Null
+      $proc.HasExited | Should -Be $true
     } finally {
       try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
     }
@@ -195,8 +222,7 @@ Describe "Wait-ForPrintJobProgress - decyzje zabij/nie-zabij (audyt 2026-08-13, 
       Mock Get-PrintJob { return @() } -ModuleName PrintEngine
       Mock Stop-Process { } -ModuleName PrintEngine
 
-      $before = New-Object 'System.Collections.Generic.HashSet[int]'
-      $result = Wait-ForPrintJobProgress -proc $proc -targetPrinter "TestPrinter" -jobIdsBeforeStart $before -engineName "Test" -HardDeadlineSeconds 2
+      $result = Wait-ForPrintJobProgress -proc $proc -snapshot (New-TestSnapshot) -engineName "Test" -HardDeadlineSeconds 2
 
       $result | Should -Be $false
       Should -Invoke Stop-Process -ModuleName PrintEngine -Times 1
@@ -205,20 +231,40 @@ Describe "Wait-ForPrintJobProgress - decyzje zabij/nie-zabij (audyt 2026-08-13, 
     }
   }
 
-  It "sledzenie niedostepne (brak drukarki) - FALSE od razu, bez czekania" {
+  It "kolejka juz pusta, ale licznik spoolera wzrosl (szybka drukarka TCP/IP) - TRUE" {
+    $proc = New-TestProcess
+    try {
+      Mock Get-PrintJob { return @() } -ModuleName PrintEngine
+      Mock Get-CimInstance { return @([pscustomobject]@{ Name = "TestPrinter"; TotalJobsPrinted = 6 }) } -ModuleName PrintEngine
+      $result = Wait-ForPrintJobProgress -proc $proc -snapshot (New-TestSnapshot -PrintedCount 5) -engineName "Test" -HardDeadlineSeconds 5 -SpoolDeadlineSeconds 3
+      $result | Should -Be $true
+    } finally {
+      try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
+    }
+  }
+
+  It "sledzenie niedostepne - NIE zabija od razu (ucinalo wysylke), tylko po limicie, i zwraca FALSE" {
     $proc = New-TestProcess
     try {
       Mock Stop-Process { } -ModuleName PrintEngine
       $sw = [System.Diagnostics.Stopwatch]::StartNew()
-      $result = Wait-ForPrintJobProgress -proc $proc -targetPrinter "" -jobIdsBeforeStart $null -engineName "Test" -HardDeadlineSeconds 30
+      $result = Wait-ForPrintJobProgress -proc $proc -snapshot $null -engineName "Test" -HardDeadlineSeconds 2
       $sw.Stop()
 
       $result | Should -Be $false
-      ($sw.Elapsed.TotalSeconds -lt 3) | Should -Be $true
+      ($sw.Elapsed.TotalSeconds -ge 1.9) | Should -Be $true
       Should -Invoke Stop-Process -ModuleName PrintEngine -Times 1
     } finally {
       try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
     }
+  }
+
+  It "sledzenie niedostepne, a proces sam konczy sie kodem 0 - TRUE (bez zabijania)" {
+    $proc = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "ping -n 2 127.0.0.1 >nul & exit 0" -PassThru -WindowStyle Hidden
+    Mock Stop-Process { } -ModuleName PrintEngine
+    $result = Wait-ForPrintJobProgress -proc $proc -snapshot $null -engineName "Test" -HardDeadlineSeconds 10
+    $result | Should -Be $true
+    Should -Invoke Stop-Process -ModuleName PrintEngine -Times 0
   }
 
   It "proces konczy sie sam kodem 0 zanim dojdzie do odpytywania kolejki - TRUE" {
@@ -227,9 +273,115 @@ Describe "Wait-ForPrintJobProgress - decyzje zabij/nie-zabij (audyt 2026-08-13, 
 
     Mock Get-PrintJob { return @() } -ModuleName PrintEngine
 
-    $before = New-Object 'System.Collections.Generic.HashSet[int]'
-    $result = Wait-ForPrintJobProgress -proc $proc -targetPrinter "TestPrinter" -jobIdsBeforeStart $before -engineName "Test" -HardDeadlineSeconds 5
+    $result = Wait-ForPrintJobProgress -proc $proc -snapshot (New-TestSnapshot) -engineName "Test" -HardDeadlineSeconds 5
 
     $result | Should -Be $true
+  }
+}
+
+Describe "Sledzenie kolejki - bledy odczytu i licznik spoolera (2026-12-01)" {
+  It "Get-PrintJobIds: blad odczytu kolejki = null (sledzenie niedostepne), nie pusta kolejka" {
+    Mock Get-PrintJob { throw "The specified server does not exist, or the server or printer name is invalid." } -ModuleName PrintEngine
+    $ids = Get-PrintJobIds "\\serwer\Bez Uprawnien"
+    ($null -eq $ids) | Should -Be $true
+  }
+
+  It "Get-PrintJobIds: pusta, czytelna kolejka = pusty zbior (sledzenie dostepne)" {
+    Mock Get-PrintJob { } -ModuleName PrintEngine
+    $ids = Get-PrintJobIds "Sekretariat"
+    ($null -ne $ids) | Should -Be $true
+    $ids.Count | Should -Be 0
+  }
+
+  It "Find-NewPrintJobEvidence: stare zadania i staly licznik - brak dowodu" {
+    Mock Get-PrintJob { return @([pscustomobject]@{ Id = 3 }) } -ModuleName PrintEngine
+    Mock Get-CimInstance { return @([pscustomobject]@{ Name = "HP"; TotalJobsPrinted = 10 }) } -ModuleName PrintEngine
+    $before = New-Object 'System.Collections.Generic.HashSet[int]'
+    [void]$before.Add(3)
+    $snap = [pscustomobject]@{ PrinterName = "HP"; JobIds = $before; PrintedCount = 10 }
+    ($null -eq (Find-NewPrintJobEvidence $snap)) | Should -Be $true
+  }
+
+  It "Find-NewPrintJobEvidence: nowe Id w kolejce - dowod 'kolejka' z Id" {
+    Mock Get-PrintJob { return @([pscustomobject]@{ Id = 3 }, [pscustomobject]@{ Id = 4 }) } -ModuleName PrintEngine
+    $before = New-Object 'System.Collections.Generic.HashSet[int]'
+    [void]$before.Add(3)
+    $evidence = Find-NewPrintJobEvidence ([pscustomobject]@{ PrinterName = "HP"; JobIds = $before; PrintedCount = $null })
+    $evidence.Via | Should -Be "kolejka"
+    $evidence.JobId | Should -Be 4
+  }
+
+  It "Find-NewPrintJobEvidence: kolejka nieczytelna, ale licznik tej drukarki wzrosl - dowod 'licznik'" {
+    Mock Get-CimInstance { return @([pscustomobject]@{ Name = "Inna"; TotalJobsPrinted = 99 }, [pscustomobject]@{ Name = "HP"; TotalJobsPrinted = 11 }) } -ModuleName PrintEngine
+    $evidence = Find-NewPrintJobEvidence ([pscustomobject]@{ PrinterName = "HP"; JobIds = $null; PrintedCount = 10 })
+    $evidence.Via | Should -Be "licznik"
+  }
+
+  It "Test-PrintQueueTrackable: brak obu zrodel = nie da sie sledzic" {
+    Test-PrintQueueTrackable ([pscustomobject]@{ PrinterName = "HP"; JobIds = $null; PrintedCount = $null }) | Should -Be $false
+    Test-PrintQueueTrackable $null | Should -Be $false
+  }
+}
+
+Describe "Format papieru wg mozliwosci drukarki (2026-12-01)" {
+  It "rozpoznaje A4/A3 w nazwach papieru sterownikow (rozne zapisy), bez A4 Extra / A3+" {
+    $s = Get-PaperSupportFromNames @("Letter", "A4", "A5", "A4 Extra", "A3+")
+    $s.A4 | Should -Be $true
+    $s.A3 | Should -Be $false
+    $s2 = Get-PaperSupportFromNames @("A3 (297 x 420 mm)", "A4 210 x 297 mm")
+    $s2.A4 | Should -Be $true
+    $s2.A3 | Should -Be $true
+  }
+
+  It "brak listy papieru = mozliwosci nieznane" {
+    ($null -eq (Get-PaperSupportFromNames @())) | Should -Be $true
+  }
+
+  It "A3 na drukarce bez A3 (np. Lexmark Universal, Brother, IPP Class Driver) -> A4" {
+    Resolve-PrintPaperKind -requested "A3" -support ([pscustomobject]@{ A4 = $true; A3 = $false }) | Should -Be "A4"
+  }
+
+  It "A3 na drukarce z A3 zostaje A3; A4 zostaje A4" {
+    $both = [pscustomobject]@{ A4 = $true; A3 = $true }
+    Resolve-PrintPaperKind -requested "A3" -support $both | Should -Be "A3"
+    Resolve-PrintPaperKind -requested "A4" -support $both | Should -Be "A4"
+  }
+
+  It "drukarka bez A4 (np. sterownik tylko Letter) - nic nie wymuszamy" {
+    Resolve-PrintPaperKind -requested "A4" -support ([pscustomobject]@{ A4 = $false; A3 = $false }) | Should -Be ""
+  }
+
+  It "nieznane mozliwosci albo brak zadanego formatu - bez zmian" {
+    Resolve-PrintPaperKind -requested "A3" -support $null | Should -Be "A3"
+    Resolve-PrintPaperKind -requested "" -support ([pscustomobject]@{ A4 = $true; A3 = $true }) | Should -Be ""
+  }
+}
+
+Describe "Stan drukarki przed wyslaniem (2026-12-01)" {
+  It "wstrzymana kolejka blokuje druk z jasnym komunikatem" {
+    Get-PrinterBlockingReason -printerName "HP" -printerStatus "Paused" | Should -Match "wstrzymana"
+  }
+
+  It "'Uzywaj drukarki w trybie offline' blokuje druk" {
+    Get-PrinterBlockingReason -printerName "HP" -workOffline $true | Should -Match "trybie offline"
+  }
+
+  It "status Offline (drukarka WSD w uspieniu) NIE blokuje - budzi sie na zadanie" {
+    ($null -eq (Get-PrinterBlockingReason -printerName "Flexi-archiwum2" -printerStatus "Offline")) | Should -Be $true
+    ($null -eq (Get-PrinterBlockingReason -printerName "HP" -printerStatus "Normal")) | Should -Be $true
+  }
+
+  It "drukarka nieznana Windows (usunieta/przemianowana) - jasny komunikat zamiast wiszacego Ghostscripta" {
+    Get-PrinterBlockingReason -printerName "Stara Drukarka" -printerExists $false | Should -Match "nie ma w tym Windows"
+  }
+
+  It "brak drukarki (nie wybrana i brak domyslnej) - jasny komunikat" {
+    Get-PrinterBlockingReason -printerName "" | Should -Match "drukarki domyslnej"
+  }
+
+  It "Get-PrintJobProblem wykrywa problem z zadaniem, ignoruje normalne statusy" {
+    Get-PrintJobProblem "Error, Printing" | Should -Be "Error, Printing"
+    Get-PrintJobProblem "PaperOut" | Should -Be "PaperOut"
+    ($null -eq (Get-PrintJobProblem "Spooling, Printing")) | Should -Be $true
   }
 }

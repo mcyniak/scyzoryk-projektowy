@@ -52,11 +52,20 @@ function Get-DefaultPrinterName {
 # liczbe, co dawalo falszywy sygnal "nasze zadanie zostalo przyjete". Zbior
 # konkretnych Id pozwala sprawdzic, czy pojawilo sie NOWE zadanie, a nie
 # tylko czy liczba sie zmienila.
+#
+# Uniwersalny druk (2026-12-01): -ErrorAction Stop zamiast SilentlyContinue.
+# SilentlyContinue polykal blad odczytu kolejki (brak uprawnien do kolejki
+# udostepnionej \\serwer\drukarka, nietypowy monitor portu, literowka w nazwie)
+# i zwracal PUSTY zbior - skrypt uznawal wtedy sledzenie za dostepne, czekal
+# 20s na zadanie, ktorego nigdy nie mogl zobaczyc, i zglaszal
+# PRINT_NOT_CONFIRMED mimo ze wydruk mogl wyjsc (uzytkownik drukowal ponownie).
+# Teraz blad = $null = "sledzenie kolejki niedostepne" (sprawdzone na zywo:
+# Get-PrintJob dla nieistniejacej kolejki z SilentlyContinue nic nie zwraca).
 function Get-PrintJobIds {
   param([string]$printerName)
   if (-not $printerName) { return $null }
   try {
-    $jobs = Get-PrintJob -PrinterName $printerName -ErrorAction SilentlyContinue
+    $jobs = Get-PrintJob -PrinterName $printerName -ErrorAction Stop
     $ids = New-Object 'System.Collections.Generic.HashSet[int]'
     if ($null -ne $jobs) {
       foreach ($j in @($jobs)) { if ($null -ne $j) { [void]$ids.Add([int]$j.Id) } }
@@ -71,6 +80,142 @@ function Get-PrintJobIds {
   } catch {
     return $null
   }
+}
+
+# Drugie, niezalezne od Get-PrintJob zrodlo potwierdzenia (2026-12-01):
+# licznik spoolera "Print Queue\Total Jobs Printed" danej kolejki. Szybka
+# drukarka po TCP/IP potrafi przyjac i wydrukowac maly plik, zanim odpytamy
+# kolejke - zadanie znika z Get-PrintJob, a skrypt zglaszal PRINT_NOT_CONFIRMED
+# (falszywy blad -> ponowny druk -> duplikaty). Licznik rosnie wlasnie wtedy,
+# gdy zadanie zostalo wydrukowane. Nazwy instancji = nazwy drukarek
+# (sprawdzone na zywo na WSD, TCP/IP i IPP). $null = licznik niedostepny.
+function Get-PrintQueuePrintedCount {
+  param([string]$printerName)
+  if (-not $printerName) { return $null }
+  try {
+    $counter = Get-CimInstance Win32_PerfRawData_Spooler_PrintQueue -ErrorAction Stop |
+      Where-Object { $_.Name -eq $printerName } | Select-Object -First 1
+    if ($null -eq $counter) { return $null }
+    return [long]$counter.TotalJobsPrinted
+  } catch {
+    return $null
+  }
+}
+
+# Stan kolejki PRZED wyslaniem pliku - punkt odniesienia dla obu zrodel
+# potwierdzenia (Id zadan + licznik wydrukowanych).
+function New-PrintQueueSnapshot {
+  param([string]$printerName)
+  $jobIds = Get-PrintJobIds $printerName
+  return [pscustomobject]@{
+    PrinterName  = $printerName
+    JobIds       = $jobIds
+    PrintedCount = (Get-PrintQueuePrintedCount $printerName)
+  }
+}
+
+function Test-PrintQueueTrackable {
+  param($snapshot)
+  return [bool]($null -ne $snapshot -and $snapshot.PrinterName -and ($null -ne $snapshot.JobIds -or $null -ne $snapshot.PrintedCount))
+}
+
+# Dowod, ze od $snapshot w kolejce pojawilo sie NASZE nowe zadanie (Via =
+# 'kolejka', JobId znany) albo ze drukarka zdazyla je juz wydrukowac (Via =
+# 'licznik', JobId = $null). $null = brak dowodu.
+function Find-NewPrintJobEvidence {
+  param($snapshot)
+  if (-not (Test-PrintQueueTrackable $snapshot)) { return $null }
+  if ($null -ne $snapshot.JobIds) {
+    $now = Get-PrintJobIds $snapshot.PrinterName
+    if ($null -ne $now) {
+      foreach ($id in $now) {
+        if (-not $snapshot.JobIds.Contains($id)) { return [pscustomobject]@{ Via = "kolejka"; JobId = $id } }
+      }
+    }
+  }
+  if ($null -ne $snapshot.PrintedCount) {
+    $count = Get-PrintQueuePrintedCount $snapshot.PrinterName
+    if ($null -ne $count -and $count -gt $snapshot.PrintedCount) { return [pscustomobject]@{ Via = "licznik"; JobId = $null } }
+  }
+  return $null
+}
+
+# Formaty papieru obslugiwane przez sterownik (2026-12-01). Wymuszenie A3 na
+# drukarce bez A3 to dokladnie ten sam scenariusz co bizhub C258 z Letter:
+# zadanie stoi na panelu "zaladuj papier" albo jest odrzucane. Sprawdzone na
+# zywo: zadna z drukarek biura (Lexmark Universal/MS810, Brother i drukarki na
+# Microsoft IPP Class Driver) nie ma A3. Win32_Printer.PrinterPaperNames dziala
+# dla wszystkich typow sterownikow (v3, v4/IPP, WSD, TCP/IP) - System.Drawing
+# PrinterSettings i DeviceCapabilities zwracaly dla drukarek IPP/WSD bledy.
+function Get-PaperSupportFromNames {
+  param([string[]]$paperNames)
+  $names = @($paperNames | Where-Object { $_ } | ForEach-Object { [string]$_ })
+  if (-not $names.Count) { return $null }
+  # "A4", "A4 (210 x 297 mm)", "A4 210 x 297 mm" - ale nie "A4 Extra", "A4+", "A4 Plus".
+  $hasPaper = {
+    param($kind)
+    [bool]($names | Where-Object { $_ -match "^\s*$kind(\s*$|\s*\(|\s+\d)" })
+  }
+  return [pscustomobject]@{ A4 = (& $hasPaper "A4"); A3 = (& $hasPaper "A3") }
+}
+
+# Docelowy format: ten z PDF-a (lib/printing.js#detectPrintPaper), o ile
+# drukarka go ma. A3 bez A3 -> A4 (Sumatra "shrink" / Ghostscript -dPDFFitPage
+# zmniejszaja strone). Gdy drukarka nie ma nawet A4 (np. sterownik tylko
+# Letter) - nie wymuszamy nic. Nieznane mozliwosci ($null) - bez zmian.
+function Resolve-PrintPaperKind {
+  param([string]$requested, $support)
+  if (-not $requested) { return "" }
+  if ($null -eq $support) { return $requested }
+  if ($requested -eq "A3" -and -not $support.A3) { if ($support.A4) { return "A4" } else { return "" } }
+  if ($requested -eq "A4" -and -not $support.A4) { return "" }
+  return $requested
+}
+
+function Get-PrinterWmiInfo {
+  param([string]$printerName)
+  if (-not $printerName) { return $null }
+  try {
+    return Get-CimInstance Win32_Printer -ErrorAction Stop | Where-Object { $_.Name -eq $printerName } | Select-Object -First 1
+  } catch {
+    return $null
+  }
+}
+
+# Stany, w ktorych zadanie TRAFI do kolejki Windows (wiec skrypt potwierdzal
+# "wyslano"), ale drukarka i tak nic nie wydrukuje, dopoki ktos tego nie
+# zmieni w Windows. Celowo NIE blokujemy statusu "Offline"/"Error": drukarki
+# WSD (Lexmark Flexi-archiwum) zglaszaja "Offline" w uspieniu, a budza sie
+# na przychodzace zadanie - blokada zatrzymalaby dzialajacy druk.
+#
+# $printerExists = $false tylko gdy drukarki nie znaja OBA zrodla (Get-Printer
+# i Win32_Printer). Sprawdzone na zywo 2026-12-01: Ghostscript (mswinpr2) dla
+# nieznanej nazwy drukarki nie konczy sie bledem, tylko otwiera systemowe
+# okno wyboru drukarki i wisi - wiec usunieta/przemianowana drukarka dawala
+# ~1,5 min czekania i niejasny blad zamiast natychmiastowego komunikatu.
+function Get-PrinterBlockingReason {
+  param([string]$printerName, [string]$printerStatus = "", [bool]$workOffline = $false, [bool]$printerExists = $true)
+  if (-not $printerName) {
+    return "Nie wybrano drukarki, a w Windows nie ustawiono drukarki domyslnej. Wybierz drukarke z listy."
+  }
+  if (-not $printerExists) {
+    return "Drukarki '$printerName' nie ma w tym Windows (mogla zostac usunieta albo zmienic nazwe). Odswiez strone i wybierz drukarke z listy ponownie."
+  }
+  if ($workOffline) {
+    return "Drukarka '$printerName' ma w Windows wlaczone 'Uzywaj drukarki w trybie offline'. Wylacz to w kolejce drukarki (menu Drukarka) i sprobuj ponownie."
+  }
+  if ($printerStatus -match "Paused") {
+    return "Kolejka drukarki '$printerName' jest wstrzymana w Windows. Wznow ja (kolejka drukarki -> menu Drukarka -> odznacz 'Wstrzymaj drukowanie') i sprobuj ponownie."
+  }
+  return $null
+}
+
+# Statusy zadania, przy ktorych wydruk utknal po stronie drukarki - tylko do
+# logu (nie przerywamy: zadanie juz jest w kolejce i ruszy po interwencji).
+function Get-PrintJobProblem {
+  param([string]$jobStatus)
+  if ([string]$jobStatus -match "Error|Offline|PaperOut|Blocked|UserIntervention|Paused") { return [string]$jobStatus }
+  return $null
 }
 
 # Audyt na zywo 2026-08-13: prawdziwa przyczyna niemal wszystkich tamtejszych
@@ -151,21 +296,33 @@ function New-GhostscriptPrintArgs {
 # NAPRAWDE trafi do kolejki drukarki, uznajemy to za sukces - spooler/
 # drukarka przejmuja od tego momentu, a wywolujacy silnik (Sumatra/
 # Ghostscript) i tak juz swoja robote skonczyl (przekazal dane do spoolera).
-# HardDeadlineSeconds jest parametrem (domyslnie 90, jak wczesniej) wylacznie
-# po to, zeby test/print-engine.Tests.ps1 mogl uzyc krotkiego limitu zamiast
-# naprawde czekac 90s.
+# HardDeadlineSeconds jest parametrem wylacznie po to, zeby
+# test/print-engine.Tests.ps1 mogl uzyc krotkiego limitu. Domyslnie 60s (bylo
+# 90): na WSD zadanie pojawia sie w kolejce juz przy StartDoc, wiec minuta bez
+# ZADNEGO zadania to realna awaria - a 15+90s Sumatry + 30+90s Ghostscripta
+# nie miescilo sie w limicie wywolania z Node, ktory zabijal skrypt, zanim
+# zapasowy Ghostscript w ogole zdazyl ruszyc (patrz lib/printing.js).
+#
+# Uniwersalny druk (2026-12-01):
+# - $snapshot (New-PrintQueueSnapshot) zamiast samych Id - nowe zadanie
+#   potwierdza kolejka ALBO licznik wydrukowanych (Find-NewPrintJobEvidence).
+# - Sledzenie niedostepne: NIE zabijamy od razu (to ucinalo wysylke w trakcie
+#   i dawalo duplikat z Ghostscripta) - czekamy, az proces sam sie skonczy,
+#   najwyzej do limitu.
+# - Po znalezieniu zadania proces silnika jest zamykany dopiero po
+#   zakonczeniu spoolowania (Stop-PrintEngineAfterSpooling) - wczesniej
+#   zawieszona na WSD Sumatra zostawala jako ukryty proces az do restartu.
 function Wait-ForPrintJobProgress {
   param(
     [System.Diagnostics.Process]$proc,
-    [string]$targetPrinter,
-    $jobIdsBeforeStart,
+    $snapshot,
     [string]$engineName,
-    [int]$HardDeadlineSeconds = 90
+    [int]$HardDeadlineSeconds = 60,
+    [int]$SpoolDeadlineSeconds = 120
   )
-  if (-not ($targetPrinter -and $null -ne $jobIdsBeforeStart)) {
-    Write-PrintLog "$engineName - sledzenie kolejki niedostepne dla tej drukarki - nie da sie bezpiecznie odroznic zawieszenia od wyslanego zadania."
-    try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
-    return $false
+  $trackable = Test-PrintQueueTrackable $snapshot
+  if (-not $trackable) {
+    Write-PrintLog "$engineName - sledzenie kolejki niedostepne dla tej drukarki - czekam, az proces sam sie zakonczy (max $HardDeadlineSeconds s), zamiast przerywac wysylanie."
   }
 
   $hardDeadline = (Get-Date).AddSeconds($HardDeadlineSeconds)
@@ -176,12 +333,15 @@ function Wait-ForPrintJobProgress {
       return ($proc.ExitCode -eq 0)
     }
 
-    $jobs = $null
-    try { $jobs = @(Get-PrintJob -PrinterName $targetPrinter -ErrorAction SilentlyContinue) } catch { $jobs = @() }
-
-    foreach ($j in $jobs) {
-      if ($null -ne $j -and -not $jobIdsBeforeStart.Contains([int]$j.Id)) {
-        Write-PrintLog "$engineName - znaleziono nowe zadanie w kolejce (Id=$([int]$j.Id))."
+    if ($trackable) {
+      $evidence = Find-NewPrintJobEvidence $snapshot
+      if ($null -ne $evidence) {
+        if ($evidence.Via -eq "kolejka") {
+          Write-PrintLog "$engineName - znaleziono nowe zadanie w kolejce (Id=$($evidence.JobId))."
+        } else {
+          Write-PrintLog "$engineName - licznik spoolera: drukarka juz wydrukowala nowe zadanie."
+        }
+        Stop-PrintEngineAfterSpooling -proc $proc -printerName $snapshot.PrinterName -jobId $evidence.JobId -engineName $engineName -DeadlineSeconds $SpoolDeadlineSeconds
         return $true
       }
     }
@@ -193,11 +353,53 @@ function Wait-ForPrintJobProgress {
   return $false
 }
 
+# Zamyka silnik druku, ktory przekazal juz zadanie spoolerowi, ale sam sie
+# nie konczy (Sumatra "-exit-when-done" na WSD). Bezpiecznie, bo dopiero gdy
+# spooler zdejmie z zadania flage "Spooling" (aplikacja wywolala EndDoc - caly
+# dokument jest w spoolerze, dalsza wysylka to praca spoolera i monitora portu,
+# nie tego procesu) albo zadanie zniknie z kolejki (wydrukowane). Dwa odczyty
+# z rzedu, zeby chwilowy blad Get-PrintJob nie wygladal jak "zniknelo".
+# Jesli zadanie nadal sie spooluje po limicie - zostawiamy proces (zabicie
+# ucieloby dokument - audyt 2026-08-12, zgubiona strona).
+function Stop-PrintEngineAfterSpooling {
+  param(
+    [System.Diagnostics.Process]$proc,
+    [string]$printerName,
+    $jobId,
+    [string]$engineName,
+    [int]$DeadlineSeconds = 120
+  )
+  if ($null -eq $proc -or $proc.HasExited) { return }
+  $deadline = (Get-Date).AddSeconds($DeadlineSeconds)
+  $doneStreak = 0
+  while ((Get-Date) -lt $deadline) {
+    if ($proc.HasExited) { return }
+    $done = $true
+    if ($null -ne $jobId) {
+      try {
+        $job = Get-PrintJob -PrinterName $printerName -ID $jobId -ErrorAction Stop
+        if ([string]$job.JobStatus -match "Spooling") { $done = $false }
+      } catch {}
+    }
+    if ($done) { $doneStreak++ } else { $doneStreak = 0 }
+    if ($doneStreak -ge 2) {
+      try { $proc.WaitForExit(1500) | Out-Null } catch {}
+      if (-not $proc.HasExited) {
+        Write-PrintLog "$engineName - zadanie jest juz w calosci w spoolerze, a proces sie nie zakonczyl - zamykam go (zadanie zostaje w kolejce)."
+        try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
+      }
+      return
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  Write-PrintLog "$engineName - zadanie wciaz sie spooluje po $DeadlineSeconds s - zostawiam proces, zeby nie uciac dokumentu."
+}
+
 function Invoke-PrintWithSumatra {
   param(
     [string]$path,
     [string]$targetPrinter,
-    $jobIdsBeforeSumatra,
+    $queueSnapshot,
     [string]$SumatraExePath = $script:SumatraPath,
     [string]$paperKind = ""
   )
@@ -218,7 +420,7 @@ function Invoke-PrintWithSumatra {
     # dziala niezawodnie - Sumatra potrafi juz wysylac dane do spoolera i mimo
     # to NIGDY nie zakonczyc wlasnego procesu.
     Write-PrintLog "Sumatra nie zakonczyla sie w 15s - sledze postep w kolejce drukarki zamiast od razu zabijac."
-    return Wait-ForPrintJobProgress -proc $proc -targetPrinter $targetPrinter -jobIdsBeforeStart $jobIdsBeforeSumatra -engineName "Sumatra"
+    return Wait-ForPrintJobProgress -proc $proc -snapshot $queueSnapshot -engineName "Sumatra"
   } catch {
     Write-PrintLog "Sumatra wyjatek: $($_.Exception.Message)"
     return $false
@@ -229,7 +431,7 @@ function Invoke-PrintWithGhostscript {
   param(
     [string]$path,
     [string]$targetPrinter,
-    $jobIdsBeforeGs,
+    $queueSnapshot,
     [string]$GhostscriptExePath = $script:GhostscriptPath,
     [string]$paperKind = ""
   )
@@ -249,7 +451,7 @@ function Invoke-PrintWithGhostscript {
     }
 
     Write-PrintLog "Ghostscript nie zakonczyl sie w 30s - sledze postep w kolejce drukarki zamiast od razu zabijac."
-    return Wait-ForPrintJobProgress -proc $proc -targetPrinter $targetPrinter -jobIdsBeforeStart $jobIdsBeforeGs -engineName "Ghostscript"
+    return Wait-ForPrintJobProgress -proc $proc -snapshot $queueSnapshot -engineName "Ghostscript"
   } catch {
     Write-PrintLog "Ghostscript wyjatek: $($_.Exception.Message)"
     return $false
@@ -342,6 +544,16 @@ Export-ModuleMember -Function @(
   'Write-PrintLog',
   'Get-DefaultPrinterName',
   'Get-PrintJobIds',
+  'Get-PrintQueuePrintedCount',
+  'New-PrintQueueSnapshot',
+  'Test-PrintQueueTrackable',
+  'Find-NewPrintJobEvidence',
+  'Get-PaperSupportFromNames',
+  'Resolve-PrintPaperKind',
+  'Get-PrinterWmiInfo',
+  'Get-PrinterBlockingReason',
+  'Get-PrintJobProblem',
+  'Stop-PrintEngineAfterSpooling',
   'New-SumatraPrintArgs',
   'New-GhostscriptPrintArgs',
   'Wait-ForPrintJobProgress',

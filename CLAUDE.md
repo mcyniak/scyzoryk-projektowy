@@ -436,6 +436,27 @@ new app, copy this rather than inventing a new one:
     and `print-file.ps1 -PaperKind` passes `-print-settings "paperkind=9|8,shrink"` to Sumatra and
     `-sPAPERSIZE -dFIXEDMEDIA -dPDFFitPage` to Ghostscript. `SCYZORYK_PRINT_PAPER=off` restores the old
     behaviour, `=A4` forces A4. `print-log.txt` now records driver, port, paper and the job's status.
+  - **Universal printing (2026-12-01, `test/group35-druk-uniwersalny.test.js` + Pester)** — same engine
+    behaviour on WSD, TCP/IP, IPP Class Driver, shared `\\server\queue` and A4-only printers:
+    - Paper is matched to the driver: `Win32_Printer.PrinterPaperNames` → `Get-PaperSupportFromNames` →
+      `Resolve-PrintPaperKind` (A3 PDF on a printer without A3 → A4 + shrink; no A4 → nothing forced).
+      Verified live: none of the office printers has A3. (System.Drawing/DeviceCapabilities fail for IPP/WSD.)
+    - Pre-flight `Get-PrinterBlockingReason` → `PRINT_PRINTER_BLOCKED`: no printer/no default, printer
+      unknown to both `Get-Printer` and WMI (gs `mswinpr2` otherwise opens a hidden printer dialog and
+      hangs ~90s), `WorkOffline`, queue `Paused`. Status `Offline` is deliberately **not** blocking (WSD
+      Lexmarks report Offline while asleep and wake on a job).
+    - Confirmation = `New-PrintQueueSnapshot` + `Find-NewPrintJobEvidence`: a new job Id **or** a rise in
+      the spooler counter `Win32_PerfRawData_Spooler_PrintQueue.TotalJobsPrinted` (fast TCP/IP printers
+      print and drop small jobs before we poll → used to be a false `PRINT_NOT_CONFIRMED`).
+      `Get-PrintJobIds` uses `-ErrorAction Stop`: an unreadable queue is `$null` (= untracked), never an
+      empty set (that made every print to such a queue wait 20s and report failure).
+    - No duplicates: before Ghostscript runs, the script checks whether Sumatra already left a job; gs gets
+      its own fresh snapshot. Untracked queue: the engine is no longer killed at once, only at the deadline.
+    - A hung engine (Sumatra `-exit-when-done` on WSD) is closed by `Stop-PrintEngineAfterSpooling` once
+      the job loses the `Spooling` status (EndDoc done) — previously it stayed as a hidden orphan holding
+      the PDF open. Still spooling at the deadline → left alone (never truncate a document).
+    - `Wait-ForPrintJobProgress` deadline 60s (was 90); Node raises any `timeoutMs` below
+      `PRINT_SCRIPT_MIN_TIMEOUT_MS` (5 min) — the apps' old 120s killed the script before gs could start.
   - **"Przerwij drukowanie"** (`POST /api/print/cancel` in both printers, `test/group34-*`):
     `printService.createPrintRun(printerName)` snapshots the queue's job Ids before the series; its
     `signal` goes to `printFileWindows` → `runPowerShell` (`lib/hardening.js`, kills the whole tree with
@@ -449,9 +470,9 @@ new app, copy this rather than inventing a new one:
     (confirmed: Brother, Lexmark) have Sumatra's `-exit-when-done` hang indefinitely without ever
     exiting, even after it has already handed the job to the spooler — `print-file.ps1` no longer
     force-kills on a bare timeout (that truncated an in-flight WSD transfer once, losing a page — audit
-    2026-08-12); it tracks the job's own `PagesPrinted` in the queue (`Wait-ForPrintJobProgress`, shared
-    by both engines) and only kills+falls back once a job has genuinely stalled with no progress, never
-    while it's still advancing. Ghostscript needs `-dNoCancel` to suppress `mswinpr2`'s own built-in
+    2026-08-12); `Wait-ForPrintJobProgress` (shared by both engines) treats the job appearing in the
+    queue as success (`PagesPrinted` never moved on Flexi-archiwum2, so progress tracking was dropped)
+    and only kills+falls back when no job appears at all before the deadline. Ghostscript needs `-dNoCancel` to suppress `mswinpr2`'s own built-in
     progress/cancel dialog (documented in its `Devices.rst`, not a Scyzoryk-side window hack like the
     old Acrobat hide-loop was) — runs with `SAFER` left at its (gs 9.50+) default and only
     `--permit-devices=mswinpr2` granted, deliberately never `-dNOSAFER`, since this interprets
