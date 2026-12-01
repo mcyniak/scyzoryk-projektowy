@@ -119,7 +119,14 @@ $archiveZip = Join-Path $fastTempRoot ("scyzoryk-archive-" + [guid]::NewGuid().T
 try {
   & git -C $Root archive --format=zip -o $archiveZip HEAD
   if ($LASTEXITCODE -ne 0) { throw "git archive nie powiodl sie (kod $LASTEXITCODE)" }
-  Expand-Archive -Path $archiveZip -DestinationPath $stagingDir -Force
+  # Bez Expand-Archive (2026-12-01, release v1.8.1 padl w CI): krok workflow
+  # w pwsh 7 uruchamia ten skrypt przez powershell.exe 5.1, ktory dziedziczy
+  # PSModulePath z PS7 i laduje NOWSZY modul Microsoft.PowerShell.Archive -
+  # ten wola 3-argumentowe ZipFile.ExtractToDirectory, ktorego nie ma w .NET
+  # Framework ("Cannot find an overload for ExtractToDirectory ... count: 3").
+  # 2-argumentowa wersja jest w obu .NET; katalog docelowy jest swiezy/pusty.
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($archiveZip, $stagingDir)
 } finally {
   Remove-Item -Force -ErrorAction SilentlyContinue $archiveZip
 }
@@ -149,7 +156,8 @@ if (-not (Test-Path $nodeZipPath)) {
 }
 
 $nodeExtractDir = Join-Path $fastTempRoot ("scyzoryk-node-extract-" + [guid]::NewGuid().ToString('N'))
-Expand-Archive -Path $nodeZipPath -DestinationPath $nodeExtractDir -Force
+# Bez Expand-Archive - patrz komentarz przy rozpakowaniu eksportu repo wyzej.
+[System.IO.Compression.ZipFile]::ExtractToDirectory($nodeZipPath, $nodeExtractDir)
 $nodeSourceDir = Join-Path $nodeExtractDir "node-v$NodeVersion-win-x64"
 if (-not (Test-Path $nodeSourceDir)) {
   throw "Nieoczekiwana struktura archiwum Node.js - brak folderu $nodeSourceDir"

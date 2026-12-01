@@ -22,7 +22,12 @@ $Zip = Join-Path ([IO.Path]::GetTempPath()) "onlyoffice-$Version.zip"
 Write-Host "Pobieram $Url"
 Invoke-WebRequest -UseBasicParsing $Url -OutFile $Zip
 if (Test-Path $Dest) { Remove-Item $Dest -Recurse -Force }
-Expand-Archive $Zip $Dest -Force
+# Bez Expand-Archive (2026-12-01): wywolany z build-installer.ps1 pod
+# powershell.exe 5.1 z PSModulePath odziedziczonym z pwsh 7 dostaje nowszy
+# modul Archive, ktory wola nieistniejace w .NET Framework 3-argumentowe
+# ExtractToDirectory. $Dest jest usuniety wyzej, wiec wersja 2-argumentowa wystarcza.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::ExtractToDirectory($Zip, $Dest)
 Remove-Item $Zip -Force
 
 # Niepotrzebne do konwersji DOCX -> PDF (API dla innych jezykow, naglowki C++).
