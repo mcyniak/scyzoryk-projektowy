@@ -346,7 +346,7 @@ const P = (n, a, b, c) => window.ScyzorykUI ? window.ScyzorykUI.plural(n, a, b, 
           <strong>${escapeHtml(c.adres || "")}</strong>
           <span>${escapeHtml(c.imie || "")}${c.uid ? " · UID: " + escapeHtml(c.uid) : ""}</span>
         </div>
-        <input type="checkbox" class="cand-checkbox" data-idx="${idx}" style="width:22px; height:22px; accent-color:#cf171f;" />
+        <input type="checkbox" class="cand-checkbox" data-idx="${idx}" style="width:22px; height:22px;" />
       </li>
     `).join("");
 

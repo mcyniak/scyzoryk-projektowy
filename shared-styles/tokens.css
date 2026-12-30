@@ -21,20 +21,22 @@
   --gray-800: #1f2530;
   --gray-900: #12151c;
 
-  /* --- Marka: czerwień Scyzoryka (akcent, przycisk główny, logo) --- */
-  --brand-50: #fdecec;
-  --brand-100: #fad2d3;
-  --brand-500: #cf171f;
-  --brand-500-rgb: 207, 23, 31;
-  --brand-600: #b8141b;
-  --brand-700: #971117;
+  /* --- Kolor działania: granat (przycisk główny, zaznaczenie, aktywna pozycja).
+     Do 2026-12-30 była tu czerwień - program był "cały na czerwono", a błąd i
+     zwykły przycisk wyglądały podobnie. Czerwień: tylko logo i --danger-*. --- */
+  --brand-50: #edf3fb;
+  --brand-100: #cfdff3;
+  --brand-500: #24548f;
+  --brand-500-rgb: 36, 84, 143;
+  --brand-600: #1c4475;
+  --brand-700: #16365d;
   --brand-contrast: #ffffff;
-  /* Czerwień jako TEKST/ikona - w trybie ciemnym jaśniejsza (kontrast). Tła
+  /* Kolor działania jako TEKST/ikona - w trybie ciemnym jaśniejsza (kontrast). Tła
      przycisków dalej używają --brand-500/600. */
   --brand-text: var(--brand-600);
+  --logo-bg: #cf171f;
 
-  /* --- Błąd: świadomie inny odcień niż marka (rose/crimson), żeby nie
-     mylić "to jest przycisk czerwony" z "to jest błąd" --- */
+  /* --- Błąd i usuwanie: jedyna czerwień w interfejsie --- */
   --danger-50: #fef1f3;
   --danger-100: #fbd8de;
   --danger-500: #e11d48;
@@ -65,8 +67,7 @@
   --bg-surface-muted: var(--gray-25);
   --bg-sunken: var(--gray-100);
   --bg-hover: var(--gray-100);
-  /* Górny pasek: spokojny, neutralny. Czerwień marki zostaje dla logo,
-     przycisku głównego i aktualnie wybranej pozycji. */
+  /* Górny pasek: spokojny, neutralny. */
   --bg-header: var(--gray-0);
   --border-default: var(--gray-200);
   --border-strong: var(--gray-300);
@@ -157,7 +158,7 @@
   --dark-bg-sunken: #262b37;
   --dark-bg-hover: #262b37;
   --dark-bg-header: #1b1f27;
-  --dark-brand-text: #ff8f93;
+  --dark-brand-text: #9cc1ee;
   --dark-border-default: #313846;
   --dark-border-strong: #3d4657;
   --dark-text-primary: #f1f3f6;
@@ -175,8 +176,8 @@
   --dark-info-50: rgba(37, 99, 235, .2);
   --dark-info-100: rgba(37, 99, 235, .32);
   --dark-info-600: #60a5fa;
-  --dark-brand-50: rgba(var(--brand-500-rgb), .18);
-  --dark-brand-100: rgba(var(--brand-500-rgb), .32);
+  --dark-brand-50: #202f45;
+  --dark-brand-100: #2c4566;
 }
 
 @media (prefers-color-scheme: dark) {

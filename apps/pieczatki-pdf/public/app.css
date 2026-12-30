@@ -49,17 +49,17 @@ h2 { font-size: var(--text-md); margin: var(--space-4) 0 8px; }
    rzeczywistym (getBoundingClientRect), wiec kolory mozna bezpiecznie zmienic. */
 .stampBox { position: absolute; display: none; border: 2px dashed rgba(var(--brand-500-rgb),.95); outline: 1px solid rgba(255,255,255,.6); color: rgba(0,0,0,.95); background: rgba(var(--brand-500-rgb),.10); box-shadow: 0 0 0 9999px rgba(var(--brand-500-rgb),.02), 0 0 20px rgba(var(--brand-500-rgb),.22); font-weight: 800; letter-spacing: .04em; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: grab; user-select: none; min-width: 32px; min-height: 20px; white-space: pre-wrap; padding: 4px; line-height: 1.15; z-index: 2; }
 .preview.loaded .stampBox { display: flex; }
-.stampBox::before { content: attr(data-frame-label); position: absolute; left: 0; top: -28px; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--danger-600); background: #fff; border: 1px solid rgba(var(--brand-500-rgb),.35); border-radius: var(--radius-full); padding: 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0; pointer-events: none; box-shadow: var(--shadow-sm); }
+.stampBox::before { content: attr(data-frame-label); position: absolute; left: 0; top: -28px; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--brand-600); background: #fff; border: 1px solid rgba(var(--brand-500-rgb),.35); border-radius: var(--radius-full); padding: 4px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0; pointer-events: none; box-shadow: var(--shadow-sm); }
 .stampBox::after { content: ""; position: absolute; right: -9px; bottom: -9px; width: 16px; height: 16px; background: var(--brand-500); border: 2px solid #fff; border-radius: 5px; cursor: nwse-resize; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 .stampBox.isMoving, .stampBox.isResizing { border-style: solid; background: rgba(var(--brand-500-rgb),.16); }
 .stampBox.isMoving { cursor: grabbing; }
 .stampBox.isResizing { cursor: nwse-resize; }
-.stampBox.printFrameOn { box-shadow: inset 0 0 0 3px rgba(212,0,0,.8), 0 0 0 9999px rgba(var(--brand-500-rgb),.02), 0 0 20px rgba(var(--brand-500-rgb),.18); }
+.stampBox.printFrameOn { box-shadow: inset 0 0 0 3px rgba(var(--brand-500-rgb),.8), 0 0 0 9999px rgba(var(--brand-500-rgb),.02), 0 0 20px rgba(var(--brand-500-rgb),.18); }
 .stampBox.printFrameOff { box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), 0 0 0 9999px rgba(var(--brand-500-rgb),.02), 0 0 20px rgba(var(--brand-500-rgb),.18); }
 .stampBox.active { border-style: solid; border-color: rgba(var(--brand-500-rgb),.98); background: rgba(var(--brand-500-rgb),.13); }
-.stampBox.inactive { border-color: rgba(37,99,235,.72); background: rgba(37,99,235,.08); }
-.stampBox.inactive::before { color: var(--info-600); border-color: rgba(37,99,235,.3); }
-.stampBox.inactive::after { background: var(--info-500); }
+.stampBox.inactive { border-color: rgba(75,85,99,.65); background: rgba(75,85,99,.08); }
+.stampBox.inactive::before { color: var(--gray-600); border-color: rgba(75,85,99,.3); }
+.stampBox.inactive::after { background: var(--gray-500); }
 .stampLayer { position: absolute; inset: 0; pointer-events: none; }
 .stampLayer .stampBox { pointer-events: auto; }
 .stampBoxContent { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; overflow: hidden; }
@@ -88,7 +88,7 @@ h2 { font-size: var(--text-md); margin: var(--space-4) 0 8px; }
 .stampItem.active { border-color: var(--brand-500); background: var(--brand-50); }
 .stampItem strong { font-size: var(--text-sm); font-weight: 800; }
 .stampItem small { display: block; color: var(--text-tertiary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stampItem em { color: var(--danger-600); font-size: 11px; font-style: normal; font-weight: 700; }
+.stampItem em { color: var(--text-secondary); font-size: 11px; font-style: normal; font-weight: 700; }
 .editorCard { border: 1px solid var(--border-default); background: var(--bg-surface-muted); border-radius: var(--radius-lg); padding: 13px; }
 .editorTop { display: flex; gap: 8px; align-items: end; margin-bottom: 10px; }
 .editorCard h3 { margin: var(--space-3) 0 8px; font-size: var(--text-sm); color: var(--text-secondary); }

@@ -50,9 +50,8 @@ wymaga bundlera ani zmiany architektury supervisora.
 ## Tokeny (`tokens.css`)
 
 - Kolory neutralne: `--gray-0` … `--gray-900` (chłodna, jasna paleta szarości)
-- Marka: `--brand-500` (czerwień Scyzoryka) + warianty hover/tekst
-- Semantyczne: `--danger-*` (celowo INNY odcień niż marka — róż/karmin, żeby błąd
-  nigdy nie wyglądał jak zwykły czerwony przycisk), `--success-*`, `--warning-*`, `--info-*`
+- Kolor działania: `--brand-500` (granat) + warianty hover/tekst; logo osobno: `--logo-bg`
+- Semantyczne: `--danger-*` (jedyna czerwień w interfejsie: błędy i usuwanie), `--success-*`, `--warning-*`, `--info-*`
 - Znaczeniowe aliasy: `--bg-page`, `--bg-surface`, `--text-primary/secondary/tertiary`,
   `--border-default/strong`
 - Spacing w skali 4px: `--space-1` (4px) … `--space-16` (64px)
@@ -126,8 +125,8 @@ się kopii). To był główny problem poprzedniego podejścia.
 ## Zmiany 2026-12-30 (odświeżenie panelu i narzędzi)
 
 - **Górny pasek** jest neutralny (`--bg-header`), ten sam na panelu i we wszystkich narzędziach.
-  Czerwień marki tylko dla logo, przycisku głównego i wybranej pozycji menu. Wersja z czerwonym
-  banerem i rysunkiem została odrzucona przez właściciela jako nieprofesjonalna.
+  Przyciski, zaznaczenia i wybrana pozycja menu są granatowe (`--brand-*`). Czerwień tylko w małym
+  logo oraz przy błędach i usuwaniu - wersję "całą na czerwono" właściciel odrzucił dwa razy.
 - **Panel**: menu rodzajów pracy po lewej, po prawej jeden widok naraz (`.view`, adres `#druk` itd.,
   logika w `public/inline-1.js`). Widok startowy to lista kroków pracy nad inwestycją, żeby nowa osoba
   wiedziała, od czego zacząć. Status narzędzia pokazuje się tylko wtedy, gdy coś mówi.
@@ -143,4 +142,4 @@ się kopii). To był główny problem poprzedniego podejścia.
   dla wszystkich narzędzi (ciasteczko). `data-path-kind="file"` = osobna lista plików,
   `data-no-path-history` = nie zapamiętuj.
 - `[hidden]` zawsze ukrywa element, także z `display: flex/grid` w klasie.
-- Czerwień jako tekst lub ikona: `--brand-text` (w trybie ciemnym jaśniejsza), nie `--brand-600`.
+- Kolor działania jako tekst lub ikona: `--brand-text` (w trybie ciemnym jaśniejsza), nie `--brand-600`.
