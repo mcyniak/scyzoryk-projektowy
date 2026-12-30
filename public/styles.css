@@ -43,7 +43,7 @@
   content: counter(krok); display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-full);
   background: var(--bg-sunken); color: var(--text-secondary); font-size: var(--text-sm); font-weight: 700;
 }
-.steps h3, .start-extra h3 { font-size: 15px; font-weight: 650; }
+.steps h2, .start-extra h2 { font-size: 15px; font-weight: 650; line-height: var(--leading-snug); letter-spacing: -.01em; }
 .steps p, .start-extra p { font-size: var(--text-sm); color: var(--text-secondary); line-height: var(--leading-snug); }
 .step-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .step-tool {
