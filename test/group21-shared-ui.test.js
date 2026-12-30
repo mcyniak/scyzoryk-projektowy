@@ -169,3 +169,22 @@ test('Wnioski: tryb folderu WM ma przycisk Przegladaj i endpoint /api/browse-fol
   assert.match(readText(path.join(APPS_DIR, 'wnioski-powykonawcze', 'public', 'index.html')), /id="browseFolderBtn"/);
   assert.match(readText(path.join(APPS_DIR, 'wnioski-powykonawcze', 'server.js')), /app\.get\('\/api\/browse-folder'/);
 });
+
+// 2026-12-30: "uzytkownik po wejsciu jest zagubiony" - kazde narzedzie ma mowic, co
+// przygotowac i co sie dostanie, a odnosniki kolejnosci pracy maja prowadzic do kart.
+test('panel: kazda karta ma "Przygotuj" i "Dostaniesz", menu i kroki wskazuja istniejace widoki i narzedzia', () => {
+  const panel = readText(path.join(ROOT, 'public', 'index.html'));
+  const cards = panel.split('<article class="tool-card"').slice(1).map(part => part.split('</article>')[0]);
+  for (const card of cards) {
+    assert.match(card, /<dt>Przygotuj<\/dt><dd>[^<]+<\/dd>/, card.slice(0, 60));
+    assert.match(card, /<dt>Dostaniesz<\/dt><dd>[^<]+<\/dd>/, card.slice(0, 60));
+  }
+  const apps = new Set([...panel.matchAll(/data-app="([\w-]+)"/g)].map(m => m[1]));
+  const opened = new Set([...panel.matchAll(/data-open="([\w-]+)"/g)].map(m => m[1]));
+  assert.deepEqual([...opened].filter(slug => !apps.has(slug)), []);
+  assert.deepEqual([...apps].filter(slug => !opened.has(slug)), [], 'narzedzie nieobecne na stronie startowej');
+  const views = new Set([...panel.matchAll(/data-view="([\w-]+)"/g)].map(m => m[1]));
+  assert.deepEqual([...panel.matchAll(/data-view-link="([\w-]+)"/g)].map(m => m[1]).sort(), [...views].sort());
+  const guide = fs.readdirSync(path.join(ROOT, 'public', 'instrukcja-sections')).map(f => readText(path.join(ROOT, 'public', 'instrukcja-sections', f))).join('');
+  for (const m of panel.matchAll(/href="\/instrukcja\.html#([\w-]+)"/g)) assert.ok(guide.includes(`id="${m[1]}"`), `instrukcja nie ma sekcji ${m[1]}`);
+});

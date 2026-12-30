@@ -415,7 +415,10 @@ new app, copy this rather than inventing a new one:
 - `shared-styles/` (`tokens.css` → `components.css` → the app's own `app.css`, plus `icons.svg`, `theme.js`)
   is served by the panel and every app under `/shared` and **is** the single source of truth for looks:
   one edit changes all 14 tools. Read `docs/UI-DESIGN-SYSTEM.md` first. Since the 2026-12-30 refresh:
-  red header bar everywhere (`--bg-header`), tool pages start with `.tool-intro` (no more `.hero`/`.kicker`,
+  neutral header bar everywhere (`--bg-header`; brand red only for the logo, primary buttons and the current
+  menu item — a red banner with an illustration was rejected by the owner as unprofessional), the panel is a side
+  menu (one `.view` per kind of work, `#hash` routed in `public/inline-1.js`) whose default view is the ordered
+  "krok po kroku" list, tool pages start with `.tool-intro` (no more `.hero`/`.kicker`,
   enforced by `test/group21-shared-ui.test.js`), `theme.js` wraps every plain `<input type=file>` in
   `.file-picker`, and `.path-row` inputs suggest recently used folders shared across tools via a cookie
   (opt out with `data-no-path-history` — Nazywarka's scanner path is deliberately never remembered).

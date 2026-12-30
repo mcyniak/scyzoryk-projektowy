@@ -24,6 +24,9 @@ function setBadge(card, text, kind) {
   badge.textContent = text || '';
   badge.hidden = !text;
   for (const name of ['online', 'busy', 'failed']) badge.classList.toggle(name, name === kind);
+  // Odnosniki do tego samego narzedzia na stronie startowej - bez wlasnej plakietki,
+  // wiec chociaz stan "otwieram" musi byc na nich widoczny.
+  document.querySelectorAll(`[data-open="${card.dataset.app}"]`).forEach(link => link.classList.toggle('is-opening', kind === 'busy'));
 }
 function setText(selector, value) {
   const el = document.querySelector(selector);
@@ -40,9 +43,10 @@ async function refreshStatus() {
       if (!card) continue;
       const link = card.querySelector('a.button-link');
       const meta = card.querySelector('.card-meta');
+      if (app.url) document.querySelectorAll(`[data-open="${app.slug}"]`).forEach(el => { el.href = app.url; });
       if (link && app.url) link.href = app.url;
       // Trwa klikniecie "otworz" - openTool() sam prowadzi status tej karty.
-      if (link?.dataset.starting === '1') continue;
+      if (starting.has(app.slug)) continue;
       // Audyt zuzycia RAM 2026-08-21 (lazy-start): "nieuruchomiona" jest
       // DOMYSLNYM stanem kazdego narzedzia, dopoki ktos go nie otworzy - to nie
       // usterka, wiec taka karta nie ma zadnego statusu.
@@ -66,9 +70,10 @@ async function refreshStatus() {
 // /api/health, i dopiero wtedy nawiguje. Bez tego pierwsze klikniecie w
 // nigdy-nieotwarte narzedzie ladowaloby pusta karte przegladarki ("nie mozna
 // polaczyc"), bo proces jeszcze by nie zdazyl wstac.
+const starting = new Set();
 async function openTool(event) {
   const link = event.currentTarget;
-  const card = link.closest('.tool-card');
+  const card = link.dataset.open ? cards.get(link.dataset.open) : link.closest('.tool-card');
   const slug = card?.dataset.app;
   const url = link.href;
   if (!slug || !url) return;
@@ -79,8 +84,8 @@ async function openTool(event) {
     return;
   }
   event.preventDefault();
-  if (link.dataset.starting === '1') return;
-  link.dataset.starting = '1';
+  if (starting.has(slug)) return;
+  starting.add(slug);
 
   const meta = card.querySelector('.card-meta');
   const startedAt = Date.now();
@@ -93,6 +98,8 @@ async function openTool(event) {
     setBadge(card, 'nie udało się otworzyć', 'failed');
     card.classList.add('warn');
     if (meta) meta.textContent = message;
+    // Klikniete na stronie startowej: przyczyna jest opisana na karcie narzedzia.
+    if (link.dataset.open) location.hash = card.closest('.view').id;
   };
   card.classList.remove('warn');
   if (meta) meta.textContent = '';
@@ -122,17 +129,18 @@ async function openTool(event) {
     fail(error.message === 'Failed to fetch' ? 'Brak połączenia z panelem Scyzoryka.' : error.message);
   } finally {
     clearInterval(ticker);
-    delete link.dataset.starting;
+    starting.delete(slug);
   }
 }
 for (const card of cards.values()) {
   card.querySelector('a.button-link')?.addEventListener('click', openTool);
 }
+document.querySelectorAll('[data-open]').forEach(link => link.addEventListener('click', openTool));
 // Powrot przyciskiem "Wstecz" przywraca strone z pamieci przegladarki razem ze
 // starym "otwieram…" - zdejmujemy go i pokazujemy aktualny stan.
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
-  for (const card of cards.values()) delete card.querySelector('a.button-link')?.dataset.starting;
+  starting.clear();
   renderRecentTools();
   refreshStatus();
 });
@@ -182,54 +190,67 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Wyszukiwarka narzedzi: filtruje karty po nazwie, opisie i slowach kluczowych
-// (data-keywords), Enter otwiera pierwsze pasujace narzedzie, Esc czysci. Chowa puste
-// kategorie, pokazuje stan pusty. Skrot "/" ustawia fokus na polu wyszukiwania,
-// o ile uzytkownik nie pisze juz w innym formularzu.
+// Widoki panelu: strona startowa (kolejnosc pracy) i po jednym na rodzaj narzedzi.
+// Widok siedzi w adresie (#druk), wiec dziala "Wstecz" i zakladki przegladarki.
+// Wyszukiwarka przeszukuje wszystkie karty naraz, niezaleznie od widoku: nazwe,
+// opis, "Przygotuj/Dostaniesz" i data-keywords. Enter otwiera pierwsze trafienie,
+// Esc wraca do widoku, "/" ustawia fokus w polu.
 (function () {
   const input = document.getElementById('toolSearchInput');
-  const categories = [...document.querySelectorAll('.tool-category')];
-  const cardsBySearch = [...document.querySelectorAll('.tool-card')];
+  const views = [...document.querySelectorAll('.view')];
+  const links = [...document.querySelectorAll('[data-view-link]')];
   const emptyState = document.getElementById('toolSearchEmpty');
   const emptyQuery = document.getElementById('toolSearchEmptyQuery');
-  if (!input) return;
+  if (!input || !views.length) return;
 
   function normalize(text) {
     return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
   }
 
-  function applyFilter() {
-    const query = normalize(input.value.trim());
-    const words = query.split(/\s+/).filter(Boolean);
-    let visibleTotal = 0;
-    for (const category of categories) {
-      let visibleInCategory = 0;
-      for (const card of category.querySelectorAll('.tool-card')) {
-        const haystack = normalize([card.querySelector('h3')?.textContent, card.querySelector('.tool-desc')?.textContent, card.dataset.keywords].join(' '));
-        const matches = words.every(word => haystack.includes(word));
-        card.classList.toggle('is-hidden-by-search', !matches);
-        if (matches) visibleInCategory += 1;
+  function render() {
+    const words = normalize(input.value.trim()).split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    const current = views.some(view => view.id === location.hash.slice(1)) ? location.hash.slice(1) : 'start';
+    let hits = 0;
+    for (const view of views) {
+      let hitsInView = 0;
+      for (const card of view.querySelectorAll('.tool-card')) {
+        const haystack = normalize(`${card.querySelector('.tool-text').textContent} ${card.dataset.keywords}`);
+        const hit = words.every(word => haystack.includes(word));
+        card.hidden = searching && !hit;
+        if (searching && hit) hitsInView += 1;
       }
-      category.classList.toggle('is-empty-by-search', visibleInCategory === 0);
-      visibleTotal += visibleInCategory;
+      view.hidden = searching ? hitsInView === 0 : view.id !== current;
+      hits += hitsInView;
     }
-    if (emptyState) {
-      emptyState.classList.toggle('is-visible', query.length > 0 && visibleTotal === 0);
-      if (emptyQuery) emptyQuery.textContent = input.value.trim();
+    for (const link of links) {
+      if (!searching && link.dataset.viewLink === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
+    emptyState.classList.toggle('is-visible', searching && hits === 0);
+    emptyQuery.textContent = input.value.trim();
   }
 
-  input.addEventListener('input', applyFilter);
+  // Po kliknieciu w menu czytnik ekranu i klawiatura przechodza do tresci widoku.
+  window.addEventListener('hashchange', () => {
+    input.value = '';
+    render();
+    window.scrollTo(0, 0);
+    document.querySelector('.view:not([hidden]) [tabindex="-1"]')?.focus({ preventScroll: true });
+  });
+  // Klik w aktualny widok nie zmienia adresu - ale musi zakonczyc wyszukiwanie.
+  links.forEach(link => link.addEventListener('click', () => { if (input.value) { input.value = ''; render(); } }));
+
+  input.addEventListener('input', render);
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter' && input.value.trim()) {
       e.preventDefault();
-      cardsBySearch.find(card => !card.classList.contains('is-hidden-by-search'))?.querySelector('a.button-link')?.click();
+      document.querySelector('.view:not([hidden]) .tool-card:not([hidden]) a.button-link')?.click();
     } else if (e.key === 'Escape' && input.value) {
       input.value = '';
-      applyFilter();
+      render();
     }
   });
-
   document.addEventListener('keydown', e => {
     if (e.key !== '/') return;
     const target = e.target;
@@ -239,4 +260,5 @@ document.addEventListener('visibilitychange', () => {
     input.focus();
     input.select();
   });
+  render();
 })();

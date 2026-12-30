@@ -125,11 +125,14 @@ się kopii). To był główny problem poprzedniego podejścia.
 
 ## Zmiany 2026-12-30 (odświeżenie panelu i narzędzi)
 
-- **Górny pasek = czerwona rękojeść scyzoryka** (`--bg-header`), ten sam na panelu i we
-  wszystkich narzędziach, na pełną szerokość okna. Tekst na nim: `--header-fg`.
-- **Panel** układa narzędzia według etapów pracy (przygotowanie → dokumenty → skany →
-  druk). Status pokazuje się tylko wtedy, gdy coś mówi (działa / uruchamia się / awaria).
-  Nowe narzędzie: dopisz `.tool-card` z `data-app` i `data-keywords` (słowa do wyszukiwarki).
+- **Górny pasek** jest neutralny (`--bg-header`), ten sam na panelu i we wszystkich narzędziach.
+  Czerwień marki tylko dla logo, przycisku głównego i wybranej pozycji menu. Wersja z czerwonym
+  banerem i rysunkiem została odrzucona przez właściciela jako nieprofesjonalna.
+- **Panel**: menu rodzajów pracy po lewej, po prawej jeden widok naraz (`.view`, adres `#druk` itd.,
+  logika w `public/inline-1.js`). Widok startowy to lista kroków pracy nad inwestycją, żeby nowa osoba
+  wiedziała, od czego zacząć. Status narzędzia pokazuje się tylko wtedy, gdy coś mówi.
+  Nowe narzędzie: `.tool-card` z `data-app`, `data-keywords`, opisem oraz „Przygotuj” / „Dostaniesz”
+  w swojej grupie, a jeśli pasuje do kolejności pracy, także odnośnik `data-open` w `.steps`.
 - **Wstęp narzędzia** to `.tool-intro`: `h1`, jedno zdanie `.lead`, opcjonalnie `.how-steps`.
   Stare `.hero`/`.kicker`/`.pill-list` usunięte (pilnuje tego `test/group21-shared-ui.test.js`).
 - **Pole pliku**: pisz zwykły `<input type="file">`, `theme.js` sam owinie go w `.file-picker`

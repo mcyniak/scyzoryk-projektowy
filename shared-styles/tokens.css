@@ -65,11 +65,9 @@
   --bg-surface-muted: var(--gray-25);
   --bg-sunken: var(--gray-100);
   --bg-hover: var(--gray-100);
-  /* Górny pasek = czerwona rękojeść scyzoryka, wspólna dla panelu i narzędzi. */
-  --bg-header: #b0141b;
-  --bg-header-deep: #8f0f15;
-  --header-fg: #ffffff;
-  --header-fg-soft: #ffdfe0;
+  /* Górny pasek: spokojny, neutralny. Czerwień marki zostaje dla logo,
+     przycisku głównego i aktualnie wybranej pozycji. */
+  --bg-header: var(--gray-0);
   --border-default: var(--gray-200);
   --border-strong: var(--gray-300);
   --text-primary: var(--gray-900);
@@ -158,8 +156,7 @@
   --dark-bg-surface-muted: #20242e;
   --dark-bg-sunken: #262b37;
   --dark-bg-hover: #262b37;
-  --dark-bg-header: #7a1116;
-  --dark-bg-header-deep: #5e0c10;
+  --dark-bg-header: #1b1f27;
   --dark-brand-text: #ff8f93;
   --dark-border-default: #313846;
   --dark-border-strong: #3d4657;
@@ -191,7 +188,6 @@
     --bg-sunken: var(--dark-bg-sunken);
     --bg-hover: var(--dark-bg-hover);
     --bg-header: var(--dark-bg-header);
-    --bg-header-deep: var(--dark-bg-header-deep);
     --border-default: var(--dark-border-default);
     --border-strong: var(--dark-border-strong);
     --text-primary: var(--dark-text-primary);
@@ -223,7 +219,6 @@
   --bg-sunken: var(--dark-bg-sunken);
   --bg-hover: var(--dark-bg-hover);
   --bg-header: var(--dark-bg-header);
-  --bg-header-deep: var(--dark-bg-header-deep);
   --border-default: var(--dark-border-default);
   --border-strong: var(--dark-border-strong);
   --text-primary: var(--dark-text-primary);

@@ -94,31 +94,27 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible,
 .app-header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
   height: 56px; margin: calc(-1 * var(--space-6)) 0 var(--space-6);
-  position: sticky; top: 0; z-index: 40; color: var(--header-fg);
+  position: sticky; top: 0; z-index: 40; color: var(--text-primary);
 }
 /* Tło na całą szerokość okna, treść trzyma się siatki strony. */
-.app-header::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; background: var(--bg-header); }
+.app-header::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; background: var(--bg-header); border-bottom: 1px solid var(--border-default); }
 @media (max-width: 900px) { .app-header { margin-top: calc(-1 * var(--space-4)); margin-bottom: var(--space-4); } }
 .app-header-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .app-brand { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; font-weight: 700; }
 .app-brand:hover { text-decoration: none; }
 .app-brand-mark {
   width: 32px; height: 32px; border-radius: var(--radius-md); flex: none;
-  display: grid; place-items: center; background: #fff; color: #b0141b;
+  display: grid; place-items: center; background: var(--brand-500); color: var(--text-on-brand);
 }
 .app-brand-mark .icon { width: 19px; height: 19px; }
 .app-brand-text { display: block; font-size: var(--text-md); letter-spacing: -.01em; }
-.app-brand-version { font-size: var(--text-xs); font-weight: 500; color: var(--header-fg-soft); }
-.app-divider { width: 1px; height: 22px; background: rgba(255, 255, 255, .32); flex: none; }
+.app-brand-version { font-size: var(--text-xs); font-weight: 500; color: var(--text-tertiary); }
+.app-divider { width: 1px; height: 22px; background: var(--border-strong); flex: none; }
 .app-current-tool { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .app-current-tool .icon { width: 19px; height: 19px; }
 .app-current-tool strong { font-size: var(--text-md); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-header-right { display: flex; align-items: center; gap: var(--space-1); }
-.app-header .icon-muted, .app-header .hint { color: var(--header-fg-soft); }
-.app-header .btn-ghost { --btn-bg-hover: rgba(255, 255, 255, .16); --btn-fg: var(--header-fg); font-weight: 600; }
-.app-header .btn-ghost:hover { color: var(--header-fg); }
-.app-header .btn-primary { --btn-bg: #fff; --btn-bg-hover: #ffe9ea; --btn-fg: #a01219; }
-.app-header :focus-visible { outline-color: #fff; }
+.app-header .btn-ghost { font-weight: 600; }
 
 @media (max-width: 560px) {
   .app-header {
