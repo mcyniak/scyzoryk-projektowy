@@ -16,6 +16,15 @@ function appMeta(app) {
   }
   return bits.join(' • ');
 }
+// Status pokazujemy tylko wtedy, gdy cos mowi. "Kliknij Otworz, aby uruchomic"
+// na 14 kartach naraz bylo szumem, w ktorym ginela prawdziwa awaria.
+function setBadge(card, text, kind) {
+  const badge = card.querySelector('.badge');
+  if (!badge) return;
+  badge.textContent = text || '';
+  badge.hidden = !text;
+  for (const name of ['online', 'busy', 'failed']) badge.classList.toggle(name, name === kind);
+}
 function setText(selector, value) {
   const el = document.querySelector(selector);
   if (el) el.textContent = value;
@@ -25,49 +34,30 @@ async function refreshStatus() {
     const response = await fetch('/api/apps', { cache: 'no-store' });
     const data = await response.json();
     const apps = data.apps || [];
-    const running = apps.filter(a => a.running).length;
     if (data.version) setText('#panelVersionLabel', `v${data.version}`);
-    setText('#statOnline', String(running));
-    setText('#statTotal', String(apps.length));
     for (const app of apps) {
       const card = cards.get(app.slug);
       if (!card) continue;
-      const badge = card.querySelector('.badge');
       const link = card.querySelector('a.button-link');
       const meta = card.querySelector('.card-meta');
       if (link && app.url) link.href = app.url;
+      // Trwa klikniecie "otworz" - openTool() sam prowadzi status tej karty.
+      if (link?.dataset.starting === '1') continue;
       // Audyt zuzycia RAM 2026-08-21 (lazy-start): "nieuruchomiona" jest
-      // teraz DOMYSLNYM stanem KAZDEGO narzedzia, dopoki ktos go nie
-      // otworzy - to nie jest usterka, wiec taka karta NIE powinna wygladac
-      // przygaszona/zepsuta jak reszta panelu przy pierwszym zaladowaniu.
-      // Przygaszamy tylko realne problemy: proces w trakcie startu,
-      // zablokowany restartami, albo taki, ktory kiedys sam wypadl.
-      const dormant = !app.running && !app.processAlive && !app.child?.circuitOpen && !app.child?.lastExit;
-      card.classList.toggle('disabled', !app.running && !dormant);
-      card.classList.toggle('warn', Boolean((app.processAlive && !app.running) || app.child?.circuitOpen));
-      if (badge) {
-        badge.textContent = app.running
-          ? 'gotowe'
-          : app.child?.circuitOpen
-            ? 'nie uruchamia się — szczegóły poniżej'
-            : app.processAlive
-              ? 'uruchamianie…'
-              : dormant
-                ? 'kliknij „Otwórz”, aby uruchomić'
-                : 'zatrzymane — kliknij „Otwórz”';
-        badge.classList.toggle('online', Boolean(app.running));
-        badge.classList.toggle('offline', !app.running);
-      }
+      // DOMYSLNYM stanem kazdego narzedzia, dopoki ktos go nie otworzy - to nie
+      // usterka, wiec taka karta nie ma zadnego statusu.
+      const crashed = Boolean(!app.running && app.child?.lastExit?.code);
+      const failed = Boolean(app.child?.circuitOpen || crashed || (!app.running && app.child?.problem));
+      card.classList.toggle('warn', failed);
+      if (app.running) setBadge(card, 'działa', 'online');
+      else if (failed) setBadge(card, app.child?.circuitOpen ? 'nie uruchamia się' : 'zatrzymane', 'failed');
+      else if (app.processAlive) setBadge(card, 'uruchamia się', 'busy');
+      else setBadge(card, '');
       if (meta) meta.textContent = appMeta(app);
     }
   } catch (error) {
-    // Brak #lastRefresh w HTML - o bledzie sieci informuja same badge na kartach.
-    for (const card of cards.values()) {
-      const badge = card.querySelector('.badge');
-      if (!badge) continue;
-      badge.textContent = 'niedostępne';
-      badge.classList.add('offline');
-    }
+    // Panel nie odpowiada (np. Scyzoryk zostal zamkniety w zasobniku).
+    for (const card of cards.values()) setBadge(card, 'niedostępne', 'failed');
   }
 }
 // Lazy-start (audyt zuzycia RAM 2026-08-21): "Otworz" juz nie jest zwyklym
@@ -83,6 +73,7 @@ async function openTool(event) {
   const url = link.href;
   if (!slug || !url) return;
   // Ctrl/Shift/srodkowy przycisk = otworz w nowej karcie (jak zwykly link).
+  rememberTool(slug);
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) {
     fetch(`/api/apps/${encodeURIComponent(slug)}/start`, { method: 'POST', headers: { 'X-Scyzoryk-Request': '1' } }).catch(() => {});
     return;
@@ -91,10 +82,20 @@ async function openTool(event) {
   if (link.dataset.starting === '1') return;
   link.dataset.starting = '1';
 
-  const badge = card.querySelector('.badge');
   const meta = card.querySelector('.card-meta');
   const startedAt = Date.now();
-  const tick = () => { if (badge) badge.textContent = `uruchamiam… (${Math.round((Date.now() - startedAt) / 1000)} s)`; };
+  // Sekundy dopiero, gdy start naprawde trwa - zwykle narzedzie wstaje w 1-2 s.
+  const tick = () => {
+    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    setBadge(card, seconds > 2 ? `otwieram… ${seconds} s` : 'otwieram…', 'busy');
+  };
+  const fail = message => {
+    setBadge(card, 'nie udało się otworzyć', 'failed');
+    card.classList.add('warn');
+    if (meta) meta.textContent = message;
+  };
+  card.classList.remove('warn');
+  if (meta) meta.textContent = '';
   tick();
   const ticker = setInterval(tick, 1000);
   try {
@@ -116,11 +117,9 @@ async function openTool(event) {
       } catch (_) { /* przejsciowy blad sieci - kolejna proba za chwile */ }
       await new Promise(resolve => setTimeout(resolve, 700));
     }
-    if (badge) badge.textContent = 'nie udało się uruchomić';
-    if (meta) meta.textContent = lastApp?.child?.problem || 'Narzędzie nie odpowiedziało w ciągu 30 s. Spróbuj ponownie; jeśli to się powtarza, uruchom ponownie Scyzoryka.';
+    fail(lastApp?.child?.problem || 'Narzędzie nie odpowiedziało w ciągu 30 s. Spróbuj ponownie; jeśli to się powtarza, uruchom ponownie Scyzoryka.');
   } catch (error) {
-    if (badge) badge.textContent = 'nie udało się uruchomić';
-    if (meta) meta.textContent = error.message === 'Failed to fetch' ? 'Brak połączenia z panelem Scyzoryka.' : error.message;
+    fail(error.message === 'Failed to fetch' ? 'Brak połączenia z panelem Scyzoryka.' : error.message);
   } finally {
     clearInterval(ticker);
     delete link.dataset.starting;
@@ -129,6 +128,42 @@ async function openTool(event) {
 for (const card of cards.values()) {
   card.querySelector('a.button-link')?.addEventListener('click', openTool);
 }
+// Powrot przyciskiem "Wstecz" przywraca strone z pamieci przegladarki razem ze
+// starym "otwieram…" - zdejmujemy go i pokazujemy aktualny stan.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  for (const card of cards.values()) delete card.querySelector('a.button-link')?.dataset.starting;
+  renderRecentTools();
+  refreshStatus();
+});
+
+// Ostatnio uzywane narzedzia - zwykle wraca sie do tych samych 3-4. Tylko w tej
+// przegladarce; bez historii caly wiersz jest ukryty.
+const RECENT_KEY = 'scyzorykRecentTools';
+function readRecentTools() {
+  try {
+    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(slug => cards.has(slug)) : [];
+  } catch { return []; }
+}
+function rememberTool(slug) {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([slug, ...readRecentTools().filter(s => s !== slug)].slice(0, 4))); } catch { /* prywatne okno */ }
+}
+function renderRecentTools() {
+  const box = document.getElementById('recentTools');
+  if (!box) return;
+  box.querySelectorAll('button').forEach(button => button.remove());
+  const recent = readRecentTools();
+  for (const slug of recent) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = cards.get(slug).querySelector('h3').textContent;
+    button.addEventListener('click', () => cards.get(slug).querySelector('a.button-link').click());
+    box.appendChild(button);
+  }
+  box.hidden = recent.length === 0;
+}
+renderRecentTools();
 
 // #refreshBtn nie istnieje w HTML - odswiezanie jest tylko automatyczne.
 refreshStatus();
@@ -147,7 +182,8 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// Wyszukiwarka narzedzi: filtruje karty po nazwie i opisie, chowa puste
+// Wyszukiwarka narzedzi: filtruje karty po nazwie, opisie i slowach kluczowych
+// (data-keywords), Enter otwiera pierwsze pasujace narzedzie, Esc czysci. Chowa puste
 // kategorie, pokazuje stan pusty. Skrot "/" ustawia fokus na polu wyszukiwania,
 // o ile uzytkownik nie pisze juz w innym formularzu.
 (function () {
@@ -159,17 +195,18 @@ document.addEventListener('visibilitychange', () => {
   if (!input) return;
 
   function normalize(text) {
-    return String(text || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    return String(text || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
   }
 
   function applyFilter() {
     const query = normalize(input.value.trim());
+    const words = query.split(/\s+/).filter(Boolean);
     let visibleTotal = 0;
     for (const category of categories) {
       let visibleInCategory = 0;
       for (const card of category.querySelectorAll('.tool-card')) {
-        const haystack = normalize(card.querySelector('h3')?.textContent + ' ' + card.querySelector('p')?.textContent);
-        const matches = !query || haystack.includes(query);
+        const haystack = normalize([card.querySelector('h3')?.textContent, card.querySelector('.tool-desc')?.textContent, card.dataset.keywords].join(' '));
+        const matches = words.every(word => haystack.includes(word));
         card.classList.toggle('is-hidden-by-search', !matches);
         if (matches) visibleInCategory += 1;
       }
@@ -183,6 +220,15 @@ document.addEventListener('visibilitychange', () => {
   }
 
   input.addEventListener('input', applyFilter);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && input.value.trim()) {
+      e.preventDefault();
+      cardsBySearch.find(card => !card.classList.contains('is-hidden-by-search'))?.querySelector('a.button-link')?.click();
+    } else if (e.key === 'Escape' && input.value) {
+      input.value = '';
+      applyFilter();
+    }
+  });
 
   document.addEventListener('keydown', e => {
     if (e.key !== '/') return;

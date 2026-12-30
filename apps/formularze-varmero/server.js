@@ -153,7 +153,7 @@ function cleanText(value, max = 120) {
 }
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, name: 'formularze-varmero', version: APP_VERSION });
+  res.json({ ok: true, name: 'formularze-varmero', version: APP_VERSION, busy: [...jobs.values()].some(job => ACTIVE_JOB_STATUSES.has(job.status)) });
 });
 
 app.get('/api/version', (req, res) => {

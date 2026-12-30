@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-table"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-fan"/></svg>
           <strong>Dobory Varmero</strong>
         </div>
       </div>
@@ -41,20 +41,16 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Automatyczny dobór pompy Varmero</div>
+    <section class="tool-intro">
+      <div>
         <h1>Zgłoś adresy do kalkulatora Varmero</h1>
-        <p class="lead">Wczytaj tabelę adresową, wybierz adresy z pompą powietrzną i uruchom automatyczne zgłoszenia. Karty wynikowe PDF przyjdą mailem.</p>
+        <p class="lead">Zgłoszenia wysyłają się same, a gotowe karty PDF program odbiera ze skrzynki pocztowej.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Wczytaj Excel, sprawdź adresy.</div>
-          <div class="pill">Podaj strefę i województwo.</div>
-          <div class="pill">Karty PDF trafią do folderu zadania.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wczytaj tabelę</li>
+        <li>Wybierz adresy</li>
+        <li>Uruchom zgłoszenia</li>
+      </ol>
     </section>
 
     <div id="imapNotice" class="panel notice hidden" role="alert"></div>
@@ -103,26 +99,26 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title"><span class="step-num">1</span>Dane do zgłoszenia</h2>
-          <p class="panel-desc">Kalkulator Varmero obsługuje wyłącznie pompy powietrzne (Powietrze-woda) - inne wiersze są automatycznie pomijane.</p>
+          <p class="panel-desc">Tylko pompy powietrzne (powietrze-woda). Inne wiersze tabeli są pomijane.</p>
         </div>
       </div>
       <form id="batchForm">
         <label>Plik Excel tabeli adresowej
           <input type="file" name="excel" id="excelFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
-          <span class="field-help">Adresy sprawdzają się automatycznie po wybraniu pliku, a karty wynikowe wrócą na skrzynkę pocztową skonfigurowaną w Scyzoryku.</span>
+          <span class="field-help">Lista adresów pojawi się od razu po wybraniu pliku.</span>
         </label>
 
-        <label class="u-mt-4">Nazwa inwestycji
-          <input name="investmentName" id="investmentName" placeholder="np. Zagórów 2026" />
-        </label>
-
-        <label class="u-mt-4">Folder zapisu kart PDF
-          <div class="path-row">
-            <input name="outputPath" id="outputPath" value="" placeholder="Wybierz folder albo zostaw puste dla folderu Scyzoryka" />
-            <button type="button" class="secondary" id="browseOutputFolder">Przeglądaj...</button>
-          </div>
-          <span class="field-help">Karty PDF zapiszą się bezpośrednio w tym folderze. Opcja „Pomiń już gotowe karty” sprawdzi właśnie tę lokalizację.</span>
-        </label>
+        <div class="grid">
+          <label>Nazwa inwestycji <span class="optional">(opcjonalnie)</span>
+            <input name="investmentName" id="investmentName" placeholder="np. Zagórów 2026" />
+          </label>
+          <label>Folder zapisu kart PDF <span class="optional">(opcjonalnie)</span>
+            <div class="path-row">
+              <input name="outputPath" id="outputPath" value="" placeholder="Puste = folder Scyzoryka" />
+              <button type="button" class="secondary" id="browseOutputFolder">Przeglądaj...</button>
+            </div>
+          </label>
+        </div>
 
         <div class="grid four">
           <label>Województwo
@@ -171,7 +167,7 @@
 
         <label class="checkbox-line">
           <input type="checkbox" name="skipExisting" checked />
-          Pomiń już gotowe karty
+          Pomiń karty, które już są w folderze zapisu
         </label>
 
         <div id="recordSelector" class="record-selector hidden">

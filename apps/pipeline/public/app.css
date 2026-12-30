@@ -1,8 +1,6 @@
 /* Pipeline inwestycji - style specyficzne dla tego modulu (reszta: /shared/*.css) */
 
-label { display: block; font-weight: 700; color: var(--text-secondary); font-size: var(--text-sm); }
-.field-help { display: block; color: var(--text-tertiary); font-size: 12px; font-weight: 600; margin-top: 7px; line-height: 1.35; }
-input[type="text"], input[type="file"], select { width: 100%; margin-top: 8px; min-height: var(--hit-min); padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: inherit; }
+label { display: block; font-weight: 650; color: var(--text-secondary); font-size: var(--text-sm); }
 .actions { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); align-items: center; }
 
 button:not(.btn) { border: 0; border-radius: var(--radius-md); min-height: var(--hit-min); padding: 0 18px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--brand-500); color: #fff; transition: background var(--duration-fast); }
@@ -26,17 +24,6 @@ code { background: var(--bg-sunken); border: 1px solid var(--border-default); pa
 .badge.bad { color: var(--danger-600); background: var(--danger-50); }
 .badge.skip { color: var(--warning-600); background: var(--warning-50); }
 .badge.wait { color: var(--info-600); background: var(--info-50); }
-
-.folder-tree { margin-top: var(--space-4); max-height: 420px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
-.folder-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--border-default); font-size: var(--text-sm); }
-.folder-row:last-child { border-bottom: 0; }
-.folder-row.clickable { cursor: pointer; font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
-.folder-row.clickable:hover { background: var(--bg-surface-muted); }
-.folder-row.up-nav { color: var(--text-secondary); font-weight: 700; font-family: inherit; }
-
-.path-row { display: flex; gap: var(--space-3); align-items: center; margin-top: 8px; }
-.path-row input { margin-top: 0; flex: 1; min-width: 0; }
-.path-row button { white-space: nowrap; flex: none; }
 
 /* Kroki: karty z checkboxem + pola wlasciwe dla danego kroku, ujawniane
    dopiero po zaznaczeniu (zeby nie zaslaniac formularza polami, ktore i tak
@@ -89,3 +76,11 @@ code { background: var(--bg-sunken); border: 1px solid var(--border-default); pa
 @media (max-width: 980px) {
   .krok-fields { grid-template-columns: 1fr; }
 }
+
+/* Źródło tabeli i wzory: radio jako pola wyboru, wzory Word na całą szerokość
+   (w połówce siatki nazwa pliku była ucięta do kilku znaków). */
+.krok-fields > label:has(input[type="file"]) { grid-column: 1 / -1; }
+.krok-fields > div:has(> .krok-fields) { grid-column: 1 / -1; }
+.krok-fields .krok-fields { margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg-surface-muted); }
+.krok-fields label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 9px; font-size: var(--text-sm); color: var(--text-primary); cursor: pointer; }
+.sheet-pill { border-radius: var(--radius-md); }

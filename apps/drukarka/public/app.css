@@ -1,16 +1,19 @@
 /* Drukarka - style specyficzne dla tego modulu (reszta: /shared/*.css) */
 
-.intro-panel { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
-.intro-text h1 { margin: 6px 0 8px; font-size: var(--text-2xl); }
-.intro-text .lead { max-width: 62ch; color: var(--text-secondary); }
-
 .workspace { min-height: 0; }
-.left { min-height: 460px; display: flex; flex-direction: column; gap: var(--space-3); }
-.doc-viewer { min-height: 460px; }
-.preview-title { color: #e5e7eb; font-weight: 700; font-size: var(--text-sm); }
+/* Podgląd dopasowany do okna, żeby ustawienia i "Drukuj" były widoczne bez
+   przewijania na typowym laptopie. */
+.workspace { --work-h: clamp(340px, calc(100vh - 480px), 760px); align-items: stretch; }
+.left { min-height: var(--work-h); max-height: calc(var(--work-h) + 40px); display: flex; flex-direction: column; gap: var(--space-3); }
+.left .file-list { overflow-y: auto; }
+.left .dropzone { flex: 1; align-content: center; }
+.queue-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.doc-viewer { min-height: var(--work-h); }
+.doc-viewer-stage { min-height: 280px; }
+.preview-title { padding-left: 8px; color: #e5e7eb; font-weight: 650; font-size: var(--text-sm); }
 .zoom-label { color: #9aa4b2; font-size: 12px; font-weight: 700; min-width: 56px; text-align: center; }
-#pdfPreview { display: none; width: 100%; height: 100%; min-height: 420px; border: 0; border-radius: var(--radius-md); background: #fff; }
-.preview-fallback { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 420px; width: 100%; color: #9aa4b2; font-weight: 700; text-align: center; padding: var(--space-5); }
+#pdfPreview { display: none; width: 100%; height: 100%; border: 0; background: #fff; }
+.preview-fallback { display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; color: #9aa4b2; text-align: center; padding: var(--space-5); }
 
 /* Kolejnosc plikow: strzalki gora/dol zamiast (albo obok) przeciagania.
    Ostatnia kolumna "auto" zamiast sztywnych px, zeby zmiescily sie
@@ -24,16 +27,17 @@
 .move-btn:hover { background: var(--bg-hover); }
 .move-btn:disabled { opacity: .35; cursor: not-allowed; }
 
-.job-summary { margin: 2px 0 var(--space-4); }
-.option-field-checkbox { justify-content: center; }
-.option-checkbox-row { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-primary); cursor: pointer; }
-.controls { margin-top: var(--space-2); }
-.print { margin-left: auto; }
+.job-summary { margin-right: auto; }
+.option-field-checkbox { align-content: end; }
+.option-checkbox-row { display: flex; align-items: center; gap: 8px; min-height: var(--hit-min); font-size: var(--text-sm); font-weight: 600; line-height: var(--leading-snug); color: var(--text-primary); cursor: pointer; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.print-options { grid-template-columns: 1.5fr .6fr 1fr 1.5fr 1.3fr; }
+@media (max-width: 980px) { .print-options { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+.status-box:not(.is-printing):has(#statusText:empty) { display: none; }
 
 @media (max-width: 720px) {
   .file-item { grid-template-columns: 18px minmax(0, 1fr) auto auto; }
   .move-actions { grid-column: 2 / 4; justify-content: flex-start; }
 }
 
-/* .btn ma display: inline-flex, ktory nadpisuje atrybut hidden. */
 #cancelPrintBtn[hidden] { display: none; }

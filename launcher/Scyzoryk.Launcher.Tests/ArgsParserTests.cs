@@ -152,4 +152,19 @@ public sealed class ArgsParserTests
         Assert.Equal(LauncherMode.ApplyUpdate, parsed.Mode);
         Assert.Null(parsed.ResidentTrayPid);
     }
+
+    [Fact]
+    public void ApplyUpdate_OptionsAfterPids_AreParsed_AndDefaultToFalse()
+    {
+        var plain = ArgsParser.Parse(new[] { "--apply-update", "a.exe", "1.2.3", "C:\\app" });
+        Assert.False(plain.ShowProgress);
+        Assert.False(plain.OpenPanel);
+
+        var full = ArgsParser.Parse(new[] { "--apply-update", "a.exe", "1.2.3", "C:\\app", "", "", "--show-progress", "--open-panel" });
+        Assert.Equal(LauncherMode.ApplyUpdate, full.Mode);
+        Assert.Null(full.ParentPid);
+        Assert.Null(full.ResidentTrayPid);
+        Assert.True(full.ShowProgress);
+        Assert.True(full.OpenPanel);
+    }
 }

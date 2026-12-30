@@ -36,36 +36,32 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Pieczątki na PDF</div>
-        <h1>Dodaj pieczątkę do PDF-ów i pobierz ostemplowane pliki</h1>
-        <p class="lead">Wrzuć PDF-y, ustaw treść i pozycję pieczątki (albo wybierz zapisany preset) - reszta stron ostempluje się automatycznie.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Dodaj pieczątkę do wielu plików naraz</h1>
+        <p class="lead">Ustaw pieczątkę raz na podglądzie, a trafi na wszystkie wybrane strony.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Dodaj PDF-y i ustaw pieczątkę.</div>
-          <div class="pill">Zapisz zestaw jako preset (opcjonalnie).</div>
-          <div class="pill">Ostempluj i pobierz pliki.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Dodaj pliki PDF</li>
+        <li>Ustaw pieczątkę</li>
+        <li>Pobierz gotowe</li>
+      </ol>
     </section>
 
     <form id="stampForm" class="grid">
       <section class="panel controls">
-        <h2>1. Pliki PDF</h2>
+        <h2>Pliki PDF</h2>
         <label class="drop dropzone">
-          <input id="pdfs" type="file" accept="application/pdf,.pdf" multiple required />
+          <input id="pdfs" type="file" accept="application/pdf,.pdf" multiple />
           <svg class="icon icon-lg"><use href="/shared/icons.svg#i-upload-cloud"/></svg>
-          <span>Wybierz PDF-y</span>
+          <strong>Przeciągnij pliki PDF albo kliknij</strong>
           <small id="pdfInfo" class="dz-hint">Możesz zaznaczyć kilka plików naraz.</small>
         </label>
         <div id="pdfPreviewList" class="pdfPreviewList" hidden></div>
 
         <div class="presetBox">
           <details class="presetFold">
-            <summary>2. Presety (opcjonalne)</summary>
+            <summary>Presety (zapisane zestawy)</summary>
             <label class="field">
               <span>Zapisany zestaw</span>
               <select id="presetSelect">
@@ -88,7 +84,7 @@
         </div>
 
         <div class="sectionHeader">
-          <h2>3. Pieczątki</h2>
+          <h2>Pieczątki</h2>
           <button type="button" id="addStampBtn" class="btn btn-secondary smallBtn">
             <svg class="icon"><use href="/shared/icons.svg#i-plus"/></svg>
             Dodaj
@@ -97,15 +93,17 @@
         <div id="stampList" class="stampList"></div>
         <div id="activeEditor" class="activeEditor"></div>
 
-        <p id="status" class="status"></p>
-        <button id="submitBtn" class="btn btn-primary btn-lg primary" type="submit">Dodaj pieczątki i pobierz</button>
+        <div class="submit-bar">
+          <p id="status" class="status" role="status"></p>
+          <button id="submitBtn" class="btn btn-primary btn-lg btn-block" type="submit">Dodaj pieczątki i pobierz</button>
+        </div>
       </section>
 
       <section class="panel previewPanel">
         <div class="previewHeader">
           <div>
             <h2>Podgląd ustawienia</h2>
-            <p>Wybierz plik i stronę podglądu. Widoczne będą tylko te pieczątki, które mają zostać dodane na tej stronie.</p>
+            <p>Przeciągnij pieczątkę w wybrane miejsce. Widać tylko te, które trafią na tę stronę.</p>
           </div>
           <div class="previewTools">
             <button type="button" id="prevPage" class="btn btn-icon btn-secondary miniBtn" aria-label="Poprzednia strona"><svg class="icon"><use href="/shared/icons.svg#i-chevron-left"/></svg></button>
@@ -122,7 +120,7 @@
             </div>
             <div class="zoomActions">
               <button type="button" id="zoomReset" class="btn btn-secondary miniBtn" title="Dopasuj podgląd">Dopasuj</button>
-              <button type="button" id="resetPos" class="btn btn-secondary miniBtn">Reset</button>
+              <button type="button" id="resetPos" class="btn btn-secondary miniBtn" title="Ustaw pieczątkę w domyślnym miejscu">Przywróć pozycję</button>
             </div>
           </div>
         </div>

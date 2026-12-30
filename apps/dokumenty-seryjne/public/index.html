@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-file-check"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-documents"/></svg>
           <strong>Dokumenty seryjne PDF</strong>
         </div>
       </div>
@@ -36,49 +36,43 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Word + Excel</div>
+    <section class="tool-intro">
+      <div>
         <h1>Osobny PDF dla każdego adresu</h1>
-        <p class="lead">Dodaj szablon Word i tabelę Excel, wybierz adresy i pobierz osobne PDF-y.</p>
+        <p class="lead">Dane z tabeli Excel trafią do wzoru Word. Oryginalne pliki zostają bez zmian.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Dodaj Word i Excel.</div>
-          <div class="pill">Wybierz adresy.</div>
-          <div class="pill">Pobierz PDF-y.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Dodaj Word i Excel</li>
+        <li>Wybierz adresy</li>
+        <li>Pobierz pliki PDF</li>
+      </ol>
     </section>
 
     <section class="panel" id="uploadPanel">
       <div class="panel-header">
         <div>
           <h2 class="panel-title"><span class="step-num">1</span>Wybierz pliki</h2>
-          <p class="panel-desc">Oryginalny Word i Excel zostają bez zmian. Wyniki zapisują się jako nowe PDF-y.</p>
         </div>
       </div>
       <div class="grid">
         <div class="field drop">
-          <label>Szablony Word</label>
+          <label for="templateFile">Wzory Word</label>
           <div id="templateSourceUpload">
             <input id="templateFile" type="file" accept=".docx" multiple>
-            <div class="hint u-mt-2">Kliknij i wybierz pliki szablonów (można zaznaczyć kilka naraz) - wykryte typy pojawią się poniżej po wczytaniu.</div>
           </div>
           <div id="templateGroupsBox" class="hidden u-mt-3"><div class="marker-head u-mb-2">Które dokumenty wygenerować</div><div id="templateGroupsList"></div></div>
-          <div class="hint">Plik z korespondencją seryjną, format DOCX.</div>
+          <div class="hint">Możesz wybrać kilka wzorów naraz.</div>
         </div>
         <div class="field drop">
           <label for="excelFile">Tabela Excel</label>
           <input id="excelFile" type="file" accept=".xlsx">
-          <div class="hint">Tabela z danymi i kolumną z adresem.</div>
+          <div class="hint">Musi zawierać kolumnę z adresem.</div>
         </div>
       </div>
       <div class="field drop u-mt-3">
-        <label for="imagesFile">Zdjęcia (opcjonalne)</label>
+        <label for="imagesFile">Zdjęcia <span class="optional">(opcjonalnie)</span></label>
         <input id="imagesFile" type="file" accept=".jpg,.jpeg,.png" webkitdirectory multiple>
-        <div class="hint">Folder z podfolderem na każdy adres (np. „Kamion 5” lub „1.Kamion 5”). Po wczytaniu pokażę dopasowanie - resztę przypiszesz ręcznie.</div>
+        <div class="hint">Folder z podfolderem na każdy adres, np. „Kamion 5”. Dopasowanie sprawdzisz po wczytaniu.</div>
       </div>
       <div class="actions">
         <button id="uploadBtn" class="button">Sprawdź dane</button>
@@ -92,7 +86,7 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title"><span class="step-num">2</span>Adresy do wygenerowania</h2>
-          <p id="recordsDesc" class="panel-desc">Zaznacz tylko te adresy, które chcesz teraz wygenerować. Pozostałe możesz zostawić odznaczone.</p>
+          <p id="recordsDesc" class="panel-desc">Zaznacz adresy, dla których mają powstać dokumenty.</p>
         </div>
         <span id="jobPill" class="pill hidden">Gotowe</span>
       </div>
@@ -151,7 +145,7 @@
             </div>
           </div>
           <button id="addFilterRowBtn" class="button ghost u-mb-2" type="button">+ Dodaj kolejny warunek</button>
-          <div class="small-note" id="recordSearchHint">Zostaw zaznaczone tylko te adresy, dla których chcesz teraz utworzyć PDF. Wybierz kolumnę, żeby filtrować po dokładnej wartości (kilka wartości oddziel przecinkiem, np. "1,2"). Dodaj kolejny warunek, żeby połączyć kilka kolumn naraz (np. Odbiór Gmina = 1,2 ORAZ Powykonawcze = PB) - wszystkie warunki muszą być spełnione równocześnie.</div>
+          <div class="small-note" id="recordSearchHint">Po wybraniu kolumny możesz podać kilka wartości po przecinku, np. 1,2. Kolejne warunki muszą być spełnione jednocześnie.</div>
         </div>
         <div>
           <div id="selectionCounter" class="selection-counter">0 zaznaczonych</div>

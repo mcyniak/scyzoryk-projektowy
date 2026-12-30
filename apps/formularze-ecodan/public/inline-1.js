@@ -50,7 +50,7 @@ let activeJob = null;
     }
     document.querySelector('#excelFile').addEventListener('change', () => invalidateAddressPreview('Wybrano inny plik - kliknij „Sprawdź adresy”, żeby wczytać jego listę adresów.'));
     document.querySelector('#location').addEventListener('change', () => invalidateAddressPreview('Zmieniono lokalizację - kliknij „Sprawdź adresy” ponownie.'));
-    document.querySelector('#reloadPreview').addEventListener('click', () => loadAddressPreview());
+    document.querySelector('#reloadPreview')?.addEventListener('click', () => loadAddressPreview());
     document.querySelector('#addressSearch').addEventListener('input', () => renderAddressRows());
     // Audyt UX na zywo 2026-08-24: dwa osobne przyciski "Zaznacz wszystkie"/
     // "Odznacz wszystkie" zamienione na jeden checkbox w naglowku tabeli -

@@ -69,7 +69,8 @@ const updateService = createUpdateService({
   updateRoot: resolveUpdateRoot(),
   enabled: UPDATE_ENABLED,
   apiBaseUrl: process.env.SCYZORYK_UPDATE_API_BASE_URL || undefined,
-  log: diagnostics.log
+  log: diagnostics.log,
+  deps: { getBusyTools }
 });
 
 // --- Anonimowa telemetria Scyzoryk Monitor ---
@@ -415,12 +416,24 @@ function checkHealth(app) {
         try { payload = body && body.trim().startsWith('{') ? JSON.parse(body) : null; } catch {}
         const expectedName = app.healthName || app.slug;
         const healthy = res.statusCode === 200 && payload?.ok === true && payload?.name === expectedName;
-        resolve({ ok: healthy, statusCode: res.statusCode, ms: Date.now() - started, payload });
+        resolve({ ok: healthy, statusCode: res.statusCode, ms: Date.now() - started, payload, busy: Boolean(res.headers['x-scyzoryk-busy'] || payload?.busy || payload?.queue?.active || payload?.queue?.queued) });
       });
     });
     req.on('timeout', () => { req.destroy(); resolve({ ok: false, timeout: true, ms: Date.now() - started }); });
     req.on('error', err => resolve({ ok: false, error: err.message, ms: Date.now() - started }));
   });
+}
+
+// Narzedzia, ktorych prace przerwalaby instalacja aktualizacji: trwajace zadanie
+// HTTP (naglowek z lib/localRequestSecurity.js), `busy` (dobory, przebieg
+// inwestycji, folder WM) albo niepusta kolejka. Brak odpowiedzi od zywego procesu
+// tez liczymy jako prace - node zajety ciezkim PDF-em nie odpowiada na czas.
+async function getBusyTools() {
+  const running = apps.filter(app => children.has(app.slug));
+  const states = await Promise.all(running.map(async app => ({ app, health: await checkHealth(app) })));
+  return states
+    .filter(({ health }) => health.busy || health.timeout)
+    .map(({ app }) => app.name);
 }
 
 function safePanelHostname(req) {
@@ -613,6 +626,13 @@ const server = http.createServer(async (req, res) => {
     // nie przekazuje tu ani wersji, ani adresu, ani sciezki.
     const result = updateService.startInstall();
     return sendJson(res, result.statusCode, { ok: result.started, message: result.message });
+  }
+  if (decodedPath === '/api/update/apply') {
+    if (req.method !== 'POST') return sendJson(res, 405, { ok: false, message: 'Metoda niedozwolona.' });
+    try { await drainRequestBody(req); } catch (_) { return sendJson(res, 400, { ok: false, message: 'Nieprawidlowe zadanie.' }); }
+    if (!requireTrustedMutation(req, res)) return;
+    const result = await updateService.applyNow();
+    return sendJson(res, result.statusCode, { ok: result.started, message: result.message, expectedVersion: result.expectedVersion || null });
   }
   if (decodedPath === '/api/update/acknowledge-result') {
     if (req.method !== 'POST') return sendJson(res, 405, { ok: false, message: 'Metoda niedozwolona.' });

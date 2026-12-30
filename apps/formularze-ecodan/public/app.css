@@ -1,22 +1,9 @@
 /* Dobory myEcodan - style specyficzne dla tego modulu (reszta: /shared/*.css) */
 
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: end; }
-.grid.two { grid-template-columns: 1fr 1.4fr; margin-top: var(--space-3); }
-label { display: block; font-weight: 700; color: var(--text-secondary); font-size: var(--text-sm); }
-.hint, .field-help { display: block; color: var(--text-tertiary); font-size: 12px; font-weight: 600; margin-top: 7px; line-height: 1.35; }
-input, select { width: 100%; margin-top: 8px; min-height: var(--hit-min); padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: inherit; }
-input[type="checkbox"] { width: 20px; margin: 0 9px 0 0; }
-.checkbox-line { display: flex; align-items: center; color: var(--text-secondary); font-weight: 600; margin-top: var(--space-4); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5); align-items: start; }
+label { display: block; font-weight: 650; color: var(--text-secondary); font-size: var(--text-sm); }
+.checkbox-line { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-weight: 600; margin-top: var(--space-4); }
 .actions { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); align-items: center; }
-.path-row { display: flex; gap: var(--space-3); align-items: center; margin-top: 8px; }
-.path-row input { flex: 1; min-width: 0; margin-top: 0; }
-.path-row button { flex: none; white-space: nowrap; }
-.folder-tree { margin-top: var(--space-4); max-height: 420px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
-.folder-row { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--border-default); font-size: var(--text-sm); font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
-.folder-row:last-child { border-bottom: 0; }
-.folder-row.clickable { cursor: pointer; }
-.folder-row.clickable:hover { background: var(--bg-surface-muted); }
-.folder-row.up-nav { color: var(--text-secondary); font-weight: 700; font-family: inherit; }
 
 .button, button:not(.btn), a.button-link { border: 0; border-radius: var(--radius-md); min-height: var(--hit-min); padding: 0 18px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--brand-500); color: #fff; transition: background var(--duration-fast); text-decoration: none; }
 .button:hover, button:not(.btn):hover, a.button-link:hover { background: var(--brand-600); text-decoration: none; }
@@ -81,7 +68,13 @@ pre { white-space: pre-wrap; background: var(--gray-900); color: #dbeafe; paddin
 .record-check { width: 40px; }
 
 @media (max-width: 980px) {
-  .grid, .grid.two, .status-grid, .test-grid { grid-template-columns: 1fr; }
+  .grid, .status-grid, .test-grid { grid-template-columns: 1fr; }
   .path-row { align-items: stretch; flex-direction: column; }
   .path-row button { width: 100%; }
 }
+
+/* Jeden następny krok naraz: dopóki nie ma listy adresów, głównym przyciskiem
+   jest "Sprawdź adresy", a "Start" pojawia się razem z listą. */
+#recordSelector.hidden ~ .actions { display: none; }
+#batchForm:has(#recordSelector.hidden) #checkAddresses { background: var(--brand-500); border-color: transparent; color: var(--text-on-brand); }
+#batchForm:has(#recordSelector.hidden) #checkAddresses:hover { background: var(--brand-600); }

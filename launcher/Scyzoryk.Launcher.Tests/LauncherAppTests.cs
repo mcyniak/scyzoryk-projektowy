@@ -640,7 +640,7 @@ public sealed class LauncherAppTests
             Assert.Equal(1, process.StartDetachedCallCount);
             Assert.Equal(launcherExePath, process.LastStartDetachedExePath);
             Assert.NotNull(process.LastStartDetachedArgs);
-            Assert.Equal(new[] { "--apply-update", installerPath, "1.2.3", @"C:\fake-install-dir" }, process.LastStartDetachedArgs);
+            Assert.Equal(new[] { "--apply-update", installerPath, "1.2.3", @"C:\fake-install-dir", "", "", "--show-progress", "--open-panel" }, process.LastStartDetachedArgs);
             Assert.False(File.Exists(Path.Combine(updateRoot, "pending-update.json")));
             // Wywolujacy proces MUSI zakonczyc sie natychmiast po odpaleniu - zero
             // prob sprawdzenia zdrowia serwera, zero otwarcia przegladarki, zero
@@ -648,6 +648,40 @@ public sealed class LauncherAppTests
             Assert.Equal(0, health.ProbeAlreadyRunningCallCount);
             Assert.Equal(0, browser.OpenCallCount);
             Assert.Equal(0, gate.TryAcquireCallCount);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SCYZORYK_UPDATE_ROOT", previousUpdateRoot);
+            try { Directory.Delete(updateRoot, recursive: true); } catch { }
+        }
+    }
+
+    // 2026-12-30: skrot klikniety przy dzialajacym Scyzoryku (zwykle otwarcie panelu)
+    // instalowal czekajaca aktualizacje i przerywal trwajace zadania.
+    [Fact]
+    public async Task ApplyPendingUpdate_PanelAlreadyRunning_KeepsMarker_OpensPanelWithoutInstalling()
+    {
+        var previousUpdateRoot = Environment.GetEnvironmentVariable("SCYZORYK_UPDATE_ROOT");
+        var updateRoot = ScopedUpdateRoot();
+        Environment.SetEnvironmentVariable("SCYZORYK_UPDATE_ROOT", updateRoot);
+        try
+        {
+            var installerPath = Path.Combine(updateRoot, "ScyzorykProjektowy-Setup-1.2.3.exe");
+            File.WriteAllText(installerPath, "# fake installer bytes");
+            var launcherExePath = Path.Combine(updateRoot, "Scyzoryk.exe");
+            File.WriteAllText(launcherExePath, "# fake launcher copy");
+            WritePendingUpdateMarker(updateRoot, new PendingUpdate(launcherExePath, installerPath, ComputeSha256Hex(installerPath), "1.2.3", @"C:\fake-install-dir"));
+
+            using var dir = new TempInstallDir();
+            var (app, health, process, browser, _, _, _, _, _) = CreateApp(dir.Paths);
+            health.RespondOnceResult = true;
+            health.AlreadyRunningResult = true;
+
+            Assert.Equal(ExitCodes.Ok, await app.RunAsync(Args(LauncherMode.Normal)));
+
+            Assert.Equal(0, process.StartDetachedCallCount);
+            Assert.True(File.Exists(Path.Combine(updateRoot, "pending-update.json")));
+            Assert.Equal(1, browser.OpenCallCount);
         }
         finally
         {

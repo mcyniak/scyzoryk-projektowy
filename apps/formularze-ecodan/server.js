@@ -207,7 +207,7 @@ function findPdfForJobRow(job, rowNumber) {
 }
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, name: 'formularze-ecodan', version: APP_VERSION });
+  res.json({ ok: true, name: 'formularze-ecodan', version: APP_VERSION, busy: [...jobs.values()].some(job => ['queued', 'reading-excel', 'running', 'cancelling'].includes(job.status)) });
 });
 
 app.get('/api/version', (req, res) => {

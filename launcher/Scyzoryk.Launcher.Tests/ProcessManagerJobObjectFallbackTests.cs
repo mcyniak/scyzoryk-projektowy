@@ -19,7 +19,13 @@ public sealed class ProcessManagerJobObjectFallbackTests
     [Fact]
     public void StopOwnedProcesses_KillsProcessEvenWhenTreeKillFailsDueToExistingJobObject()
     {
-        var nodeExe = ResolveRealNodeExePath();
+        // WLASNA kopia node.exe: StopOwnedProcesses zabija kazdy proces o tej sciezce, a na
+        // systemowym node.exe dziala tez Scyzoryk z repo, edytor itd. (2026-12-30: ten test
+        // ubijal wszystko, co na maszynie dewelopera chodzilo na Node).
+        var nodeDir = Path.Combine(Path.GetTempPath(), "scyzoryk-job-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(nodeDir);
+        var nodeExe = Path.Combine(nodeDir, "node.exe");
+        File.Copy(ResolveRealNodeExePath(), nodeExe);
 
         using var proc = Process.Start(new ProcessStartInfo
         {
@@ -47,6 +53,7 @@ public sealed class ProcessManagerJobObjectFallbackTests
         {
             NativeMethods.CloseHandle(jobHandle);
             try { if (!proc.HasExited) proc.Kill(); } catch { /* juz martwy - ok */ }
+            try { Directory.Delete(nodeDir, recursive: true); } catch { /* uchwyt moze chwile zyc */ }
         }
     }
 

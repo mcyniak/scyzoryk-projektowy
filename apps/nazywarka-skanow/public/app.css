@@ -1,36 +1,20 @@
 /* Nazywarka skanow - style specyficzne dla tego modulu (reszta: /shared/*.css) */
 
-.intro-panel { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
-.intro-text h1 { margin: 6px 0 8px; font-size: var(--text-2xl); }
-.intro-text .lead { max-width: 62ch; color: var(--text-secondary); }
-
 .open-folder-row { display: flex; gap: var(--space-3); align-items: center; }
 .error-hint { color: var(--danger-600); font-weight: 600; }
-
-/* Przegladarka folderow (audyt UX 2026-08-24) - te same reguly co
-   tworzenie-folderow/karty-katalogowe/pipeline (.modal-* jest juz w
-   /shared/components.css). */
-.path-row { display: flex; gap: var(--space-3); align-items: center; margin-top: 8px; }
-.path-row input { flex: 1; min-width: 0; margin-top: 0; }
-.path-row button { flex: none; white-space: nowrap; }
-.folder-tree { margin-top: var(--space-4); max-height: 420px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
-.folder-row { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--border-default); font-size: var(--text-sm); font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
-.folder-row:last-child { border-bottom: 0; }
-.folder-row.clickable { cursor: pointer; }
-.folder-row.clickable:hover { background: var(--bg-surface-muted); }
-.folder-row.up-nav { color: var(--text-secondary); font-weight: 700; font-family: inherit; }
 
 .nav-actions { display: flex; gap: var(--space-2); flex: none; }
 
 .workspace { min-height: 0; }
 .left { min-height: 460px; display: flex; flex-direction: column; gap: var(--space-3); overflow-y: auto; max-height: 620px; }
 .doc-viewer { min-height: 460px; }
-.preview-title { color: #e5e7eb; font-weight: 700; font-size: var(--text-sm); }
+.preview-title { padding-left: 8px; color: #e5e7eb; font-weight: 650; font-size: var(--text-sm); }
 .zoom-label { color: #9aa4b2; font-size: 12px; font-weight: 700; min-width: 56px; text-align: center; }
 #pdfPreview { display: none; width: 100%; height: 100%; min-height: 420px; border: 0; border-radius: var(--radius-md); background: #fff; }
 .preview-fallback { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 420px; width: 100%; color: #9aa4b2; font-weight: 700; text-align: center; padding: var(--space-5); }
 
-.file-item.is-current { border-color: var(--brand-500); box-shadow: 0 0 0 2px var(--brand-100); }
+.file-item { grid-template-columns: auto minmax(0, 1fr) auto; }
+.file-item.is-current { border-color: var(--brand-500); background: var(--brand-50); }
 .file-item .file-status { flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-sm); }
 .file-item .file-status.is-pending { background: var(--bg-sunken); color: var(--text-tertiary); }
 .file-item .file-status.is-renamed { background: var(--success-50); color: var(--success-600); }

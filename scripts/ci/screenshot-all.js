@@ -29,6 +29,9 @@ fs.mkdirSync(outDir, { recursive: true });
     page.on('pageerror', err => consoleErrors.push(String(err)));
     try {
       const resp = await page.goto(t.url, { waitUntil: 'networkidle', timeout: 20000 });
+      // Strona moze sama przewinac sie do formularza (np. Varmero bez skrzynki) -
+      // przyklejony gorny pasek wypadalby wtedy w srodku pelnego zrzutu.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: path.join(outDir, `${t.slug}.png`), fullPage: true });
       const status = resp ? resp.status() : null;
       if (!status || status >= 400) throw new Error(`HTTP ${status}`);

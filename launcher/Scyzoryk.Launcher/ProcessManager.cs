@@ -205,42 +205,68 @@ public sealed class ProcessManager : IProcessManager
 
                 if (mainModulePath is null || !IsOwnedNodeProcess(mainModulePath, expectedFull)) continue;
 
-                try
-                {
-                    proc.Kill(entireProcessTree: true);
-                    stopped.Add(proc.Id);
-                }
-                catch (InvalidOperationException)
-                {
-                    // Proces juz zakonczony - nie jest to blad z punktu widzenia "zatrzymaj".
-                }
-                catch (Win32Exception)
-                {
-                    // entireProcessTree:true buduje wewnetrznie Job Object - w zasadzie
-                    // zawsze dziala nawet dla procesu juz nalezacego do INNEGO joba
-                    // (Windows 8+ obsluguje zagniezdzanie), ale to jest cudzy, zewnetrzny
-                    // Win32 (np. proces w trakcie zamykania traci uchwyt w polowie
-                    // wywolania) - zamiast rezygnowac calkowicie, probujemy jeszcze
-                    // zwyklego Kill() bez proby zbudowania drzewa/joba, zanim faktycznie
-                    // dodamy do listy pominietych.
-                    try
-                    {
-                        proc.Kill();
-                        stopped.Add(proc.Id);
-                    }
-                    catch (InvalidOperationException)
-                    {
-                    }
-                    catch (Win32Exception)
-                    {
-                        // Odmowa dostepu / proces w trakcie zamykania - pomijamy, kontynuujemy
-                        // z reszta kandydatow zamiast przerywac cala operacje.
-                    }
-                }
+                if (TryKillProcess(proc)) stopped.Add(proc.Id);
             }
         }
 
         return stopped;
+    }
+
+    /// <summary>
+    /// Zabija proces razem z potomkami, a gdy to niemozliwe - sam proces.
+    ///
+    /// PRAWDZIWA przyczyna awarii v1.1.14-1.1.17 (potwierdzona 2026-12-30 na zywych
+    /// procesach): Kill(entireProcessTree: true) rzuca InvalidOperationException
+    /// ("Cannot be used to terminate a process tree containing the calling process"),
+    /// gdy WYWOLUJACY jest potomkiem zabijanego procesu. Aktualizator odpalony z panelu
+    /// jest potomkiem i node.exe (nadzorcy), i Scyzoryk.exe z ikona w zasobniku - a
+    /// tamten wyjatek byl polykany jako "proces juz nie zyje". Stad rzekomo
+    /// "niedeterministyczne" pomijanie WLASNIE tych dwoch procesow i kod 5 instalatora.
+    /// Zwykle Kill() nie ma tego ograniczenia; dzieci nadzorcy maja te sama sciezke
+    /// node.exe, wiec StopOwnedProcesses trafia w nie osobno.
+    /// </summary>
+    private static bool TryKillProcess(Process proc)
+    {
+        try
+        {
+            proc.Kill(entireProcessTree: true);
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            if (HasExitedSafe(proc)) return false;
+        }
+        catch (Win32Exception)
+        {
+            // Odmowa dostepu do ktoregos potomka / cudzy Job Object - sam proces nizej.
+        }
+        catch (AggregateException)
+        {
+            // Czesc drzewa nie dala sie zakonczyc - upewniamy sie co do samego procesu.
+        }
+
+        try
+        {
+            if (HasExitedSafe(proc)) return true;
+            proc.Kill();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (Win32Exception)
+        {
+            // Odmowa dostepu / proces w trakcie zamykania - pomijamy.
+            return false;
+        }
+    }
+
+    private static bool HasExitedSafe(Process proc)
+    {
+        try { return proc.HasExited; }
+        catch (InvalidOperationException) { return true; }
+        catch (Win32Exception) { return false; }
     }
 
     public bool KillProcessById(int pid)
@@ -257,30 +283,8 @@ public sealed class ProcessManager : IProcessManager
 
         using (proc)
         {
-            try
-            {
-                if (proc.HasExited) return true;
-                proc.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                return true; // juz nie zyje
-            }
-            catch (Win32Exception)
-            {
-                try
-                {
-                    proc.Kill();
-                }
-                catch (InvalidOperationException)
-                {
-                    return true;
-                }
-                catch (Win32Exception)
-                {
-                    return false;
-                }
-            }
+            if (HasExitedSafe(proc)) return true;
+            if (!TryKillProcess(proc) && !HasExitedSafe(proc)) return false;
 
             try
             {
@@ -331,29 +335,7 @@ public sealed class ProcessManager : IProcessManager
                 return false;
             }
 
-            try
-            {
-                proc.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                return true;
-            }
-            catch (Win32Exception)
-            {
-                try
-                {
-                    proc.Kill();
-                }
-                catch (InvalidOperationException)
-                {
-                    return true;
-                }
-                catch (Win32Exception)
-                {
-                    return false;
-                }
-            }
+            if (!TryKillProcess(proc) && !HasExitedSafe(proc)) return false;
 
             try
             {

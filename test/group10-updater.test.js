@@ -288,7 +288,7 @@ test('downloadToPartialFile: przerwane pobieranie usuwa ".partial" i rzuca blad'
   const dir = tempDir('scz-dl-interrupted-');
   try {
     const dest = path.join(dir, 'plik.exe');
-    await assert.rejects(downloadToPartialFile(`http://127.0.0.1:${mock.port}/x`, dest, {}));
+    await assert.rejects(downloadToPartialFile(`http://127.0.0.1:${mock.port}/x`, dest, { retries: 2, retryDelayMs: 5 }));
     assert.equal(fs.existsSync(`${dest}.partial`), false);
   } finally {
     await mock.close();
@@ -348,7 +348,8 @@ function makeTestService(overrides = {}) {
     fetchLatestRelease: overrides.fetchLatestRelease || (async () => null),
     downloadText: overrides.downloadText,
     downloadToPartialFile: overrides.downloadToPartialFile,
-    parseSha256File: overrides.parseSha256File
+    parseSha256File: overrides.parseSha256File,
+    ...(overrides.deps || {})
   };
   const service = createUpdateService({
     rootDir: overrides.rootDir || path.join(__dirname, '..'),
@@ -1121,7 +1122,6 @@ test('update-ui.js: pobieranie NIGDY nie blokuje zamkniecia modala (nieniszczace
   const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'update-ui.js'), 'utf8');
   assert.doesNotMatch(source, /async function waitForRestart/);
   assert.doesNotMatch(source, /async function trackProgressUntilServerStops/);
-  assert.doesNotMatch(source, /location\.reload/);
   const closeModalFn = source.match(/function closeModal\(\) \{[\s\S]*?\n  \}/);
   assert.ok(closeModalFn, 'nie znaleziono closeModal');
   assert.doesNotMatch(closeModalFn[0], /if \(installStarted\) return;/);
@@ -1136,4 +1136,168 @@ test('update-ui.js: po pobraniu odpytuje status az do stanu koncowego "ready-for
   // nie zgadywane pozniej.
   assert.match(source, /const expectedVersion = lastStatus \? lastStatus\.latestVersion : null;/);
   assert.match(source, /pollUntilReadyOrError\(expectedVersion\)/);
+});
+
+// =====================================================================
+// 2026-12-30: wznawianie pobierania i "Zainstaluj teraz"
+// =====================================================================
+
+test('downloadToPartialFile: zerwane polaczenie jest wznawiane od miejsca przerwania (Range), suma sie zgadza', async () => {
+  const bytes = crypto.randomBytes(300000);
+  const ranges = [];
+  const mock = await startMockServer((req, res) => {
+    ranges.push(req.headers.range || null);
+    const from = req.headers.range ? Number(/bytes=(\d+)-/.exec(req.headers.range)[1]) : 0;
+    res.writeHead(from ? 206 : 200, {
+      'Content-Length': bytes.length - from,
+      ...(from ? { 'Content-Range': `bytes ${from}-${bytes.length - 1}/${bytes.length}` } : {})
+    });
+    if (ranges.length < 4) {
+      res.write(bytes.subarray(from, from + 70000));
+      setTimeout(() => res.destroy(), 40);
+    } else res.end(bytes.subarray(from));
+  });
+  const dir = tempDir('scz-dl-resume-');
+  try {
+    const dest = path.join(dir, 'plik.exe');
+    const result = await downloadToPartialFile(`http://127.0.0.1:${mock.port}/x`, dest, { retryDelayMs: 5 });
+    assert.equal(result.sha256, sha256Hex(bytes));
+    assert.equal(sha256Hex(fs.readFileSync(result.partialPath)), sha256Hex(bytes));
+    assert.equal(ranges[0], null);
+    assert.ok(ranges.slice(1).every(r => /^bytes=[1-9]\d*-$/.test(r)), `kolejne proby maja dociagac reszte: ${ranges.join(', ')}`);
+  } finally {
+    await mock.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('downloadToPartialFile: serwer bez obslugi Range (200) - pobieranie od nowa, plik nie jest sklejony', async () => {
+  const bytes = crypto.randomBytes(200000);
+  let calls = 0;
+  const mock = await startMockServer((req, res) => {
+    calls += 1;
+    res.writeHead(200, { 'Content-Length': bytes.length });
+    if (calls === 1) { res.write(bytes.subarray(0, 50000)); setTimeout(() => res.destroy(), 40); } else res.end(bytes);
+  });
+  const dir = tempDir('scz-dl-norange-');
+  try {
+    const result = await downloadToPartialFile(`http://127.0.0.1:${mock.port}/x`, path.join(dir, 'plik.exe'), { retryDelayMs: 5 });
+    assert.equal(result.bytes, bytes.length);
+    assert.equal(sha256Hex(fs.readFileSync(result.partialPath)), sha256Hex(bytes));
+  } finally {
+    await mock.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+async function readyService(deps = {}) {
+  const bytes = crypto.randomBytes(5000);
+  const hash = sha256Hex(bytes);
+  const release = buildFakeRelease('9.9.9', bytes);
+  const rootDir = tempDir('scz-svc-root-');
+  fs.writeFileSync(path.join(rootDir, 'Scyzoryk.exe'), '# test');
+  const spawned = [];
+  const made = makeTestService({
+    rootDir,
+    fetchLatestRelease: async () => release,
+    downloadText: async () => `${hash}  ${release.installerAsset.name}`,
+    parseSha256File: text => text.split(/\s+/)[0],
+    downloadToPartialFile: async (url, dest) => {
+      fs.writeFileSync(`${dest}.partial`, bytes);
+      return { bytes: bytes.length, sha256: hash, partialPath: `${dest}.partial` };
+    },
+    deps: {
+      spawnUpdater: async (exe, args) => { spawned.push({ exe, args }); return 1; },
+      confirmUpdaterStarted: async () => true,
+      ...deps
+    }
+  });
+  await made.service.checkForUpdate();
+  await made.service.startInstall().flowPromise;
+  assert.equal(made.service.getStatusPayload().state, 'ready-for-restart');
+  return { ...made, spawned, rootDir, pendingPath: path.join(made.updateRoot, 'pending-update.json') };
+}
+
+test('applyNow: uruchamia kopie Scyzoryk.exe --apply-update z PID panelu i kasuje znacznik', async () => {
+  const { service, spawned, rootDir, pendingPath } = await readyService();
+  const result = await service.applyNow();
+  assert.equal(result.started, true);
+  assert.equal(result.expectedVersion, '9.9.9');
+  assert.equal(spawned.length, 1);
+  assert.match(spawned[0].exe, /9\.9\.9.Scyzoryk\.exe$/);
+  assert.equal(spawned[0].args[0], '--apply-update');
+  assert.equal(spawned[0].args[2], '9.9.9');
+  assert.equal(spawned[0].args[3], rootDir);
+  assert.equal(spawned[0].args[4], String(process.pid));
+  assert.equal(spawned[0].args[6], '--show-progress');
+  assert.equal(fs.existsSync(pendingPath), false, 'inaczej nastepny start zainstaluje to samo drugi raz');
+  assert.equal(service.getStatusPayload().state, 'installing');
+});
+
+test('applyNow: pracujace narzedzie blokuje instalacje, znacznik zostaje na nastepny start', async () => {
+  const { service, spawned, pendingPath } = await readyService({ getBusyTools: async () => ['Dobory Varmero'] });
+  const result = await service.applyNow();
+  assert.equal(result.started, false);
+  assert.equal(result.statusCode, 409);
+  assert.match(result.message, /Dobory Varmero/);
+  assert.equal(spawned.length, 0);
+  assert.equal(fs.existsSync(pendingPath), true);
+  assert.equal(service.getStatusPayload().state, 'ready-for-restart');
+});
+
+test('applyNow: aktualizator nie wystartowal (np. antywirus) - znacznik zostaje, mozna zainstalowac przez restart', async () => {
+  const { service, pendingPath } = await readyService({ confirmUpdaterStarted: async () => false });
+  const result = await service.applyNow();
+  assert.equal(result.started, false);
+  assert.equal(result.statusCode, 500);
+  assert.equal(fs.existsSync(pendingPath), true);
+  assert.equal(service.getStatusPayload().state, 'ready-for-restart');
+});
+
+test('applyNow: bez pobranej aktualizacji i przy uszkodzonym pliku nic nie jest uruchamiane', async () => {
+  const { service: empty } = makeTestService({});
+  assert.equal((await empty.applyNow()).statusCode, 409);
+
+  const { service, spawned, pendingPath } = await readyService();
+  const { installerPath } = JSON.parse(fs.readFileSync(pendingPath, 'utf8'));
+  fs.appendFileSync(installerPath, 'x');
+  const result = await service.applyNow();
+  assert.equal(result.started, false);
+  assert.match(result.message, /uszkodzony/);
+  assert.equal(spawned.length, 0);
+  assert.equal(service.getStatusPayload().state, 'available');
+});
+
+test('trwajace zadanie zmieniajace stan jest widoczne w naglowku /api/health (X-Scyzoryk-Busy)', async () => {
+  const { applySecurityHeaders, applyMutationGuard } = require('../lib/localRequestSecurity');
+  const express = require('../apps/drukarka/node_modules/express');
+  const app = express();
+  applySecurityHeaders(app, "default-src 'self'");
+  applyMutationGuard(app, (req, res) => res.status(403).end());
+  let finish;
+  app.post('/praca', (req, res) => { finish = () => res.json({ ok: true }); });
+  app.get('/api/health', (req, res) => res.json({ ok: true }));
+  const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const busy = async () => (await fetch(`${base}/api/health`)).headers.get('x-scyzoryk-busy');
+    assert.equal(await busy(), null);
+    const work = fetch(`${base}/praca`, { method: 'POST', headers: { 'X-Scyzoryk-Request': '1' } });
+    while (!finish) await new Promise(r => setTimeout(r, 5));
+    assert.equal(await busy(), '1');
+    finish();
+    await (await work).text();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(await busy(), null);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('update-ui.js: blad sprawdzania ma pierwszenstwo przed "Masz najnowsza wersje", pobieranie nie ma limitu 5 minut', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'update-ui.js'), 'utf8');
+  assert.ok(source.indexOf('if (status && status.error) showCheckToast') < source.indexOf('Masz najnowszą wersję${'));
+  assert.doesNotMatch(source, /i < 300/);
+  assert.match(source, /\/api\/update\/apply/);
 });

@@ -11,7 +11,6 @@
   <script src="/shared/theme.js"></script>
 </head>
 <body>
-  <svg style="display:none" aria-hidden="true"><use id="i-preload"/></svg>
   <main class="shell">
     <header class="app-header">
       <div class="app-header-left">
@@ -37,252 +36,249 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Panel narzędzi</div>
+    <section class="start">
+      <div class="start-main">
         <h1>Co chcesz teraz zrobić?</h1>
-        <p class="lead">Automatyzuje powtarzalne prace z dokumentami: tworzenie plików dla wielu adresów, przygotowanie dokumentacji do druku, dodawanie pieczątek, uzupełnianie formularzy i porządkowanie załączników.</p>
-      </div>
-      <div class="panel hero-search-card">
-        <label class="label" for="toolSearchInput">Szukaj narzędzia</label>
-        <div class="tool-search">
-          <svg class="icon"><use href="/shared/icons.svg#i-search"/></svg>
-          <input type="search" id="toolSearchInput" placeholder="np. pieczątki, OCR, druk..." autocomplete="off">
-          <kbd>/</kbd>
+        <div class="tool-search" role="search">
+          <svg class="icon" aria-hidden="true"><use href="/shared/icons.svg#i-search"/></svg>
+          <input type="search" id="toolSearchInput" placeholder="Szukaj narzędzia, np. pieczątki, OCR, druk" aria-label="Szukaj narzędzia" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
         </div>
-        <div class="stat-row" role="status" aria-live="polite">
-          <div class="stat"><strong id="statOnline">--</strong><small>uruchomione</small></div>
-          <div class="stat"><strong id="statTotal">--</strong><small>narzędzia razem</small></div>
+        <div class="recent" id="recentTools" hidden>
+          <span>Ostatnio używane</span>
         </div>
       </div>
+        <svg class="knife" viewBox="0 0 470 214" aria-hidden="true" focusable="false">
+          <g class="knife-steel">
+            <g transform="translate(196 150) rotate(-158)"><path d="M0-11h128q26 1 44 17-24 9-54 9H0z"/><path class="knife-line" d="M22-3h92"/></g>
+            <g transform="translate(196 150) rotate(-116)"><path d="M0-10h126a3 3 0 0 1 3 3V7a3 3 0 0 1-3 3H0z"/><path class="knife-line" d="M38-10v7M50-10v11M62-10v7M74-10v7M86-10v11M98-10v7M110-10v7"/></g>
+            <g transform="translate(404 150) rotate(-128)"><path d="M0-7h70v14H0z"/><circle cx="96" cy="0" r="27"/><circle class="knife-lens" cx="96" cy="0" r="18"/></g>
+            <g transform="translate(404 150) rotate(-62)"><path d="M0-9h84l26 9-26 9H0z"/><path class="knife-line" d="M84-9V9M14 0h58"/></g>
+          </g>
+          <rect class="knife-handle" x="168" y="122" width="264" height="58" rx="29"/>
+          <path class="knife-shine" d="M198 133h204"/>
+          <circle class="knife-pin" cx="196" cy="151" r="6"/><circle class="knife-pin" cx="404" cy="151" r="6"/>
+          <g class="knife-mark" transform="translate(285 136) scale(1.25)"><path d="M6 2h8l4 4v14H6zM14 2v4h4M9 11h6M9 15h6"/></g>
+        </svg>
     </section>
 
     <div id="tools" aria-label="Lista narzędzi">
-      <div class="tool-category" data-category="Cała inwestycja">
+      <section class="tool-category is-lead" data-category="Cała inwestycja" aria-labelledby="cat0">
         <div class="tool-category-head">
-          <svg class="icon"><use href="/shared/icons.svg#i-refresh"/></svg>
-          <h2>Cała inwestycja</h2>
+          <h2 id="cat0">Cała inwestycja</h2>
+          <p>Kilka narzędzi jednym przebiegiem</p>
         </div>
         <div class="tool-grid">
-          <article class="tool-card panel" data-app="pipeline">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-refresh"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Obsługa całej inwestycji</h3>
-            <p>Wgraj tabelę adresową i odpal po kolei potrzebne narzędzia (foldery, dokumenty seryjne, dobory, przypisanie plików) dla całej inwestycji naraz.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3015">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="pipeline" data-keywords="wszystko naraz pipeline automat przebieg inwestycja">
+            <a class="button-link" href="http://127.0.0.1:3015">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-investment"/></svg>
+              <span class="tool-text">
+                <h3>Obsługa całej inwestycji</h3>
+                <span class="tool-desc">Wgraj tabelę adresową raz, a potrzebne kroki wykonają się po kolei: foldery, dokumenty, dobory, przypisanie plików.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
         </div>
-      </div>
+      </section>
 
-      <div class="tool-category" data-category="Drukowanie">
+      <section class="tool-category" data-category="Przygotowanie" aria-labelledby="cat1">
         <div class="tool-category-head">
-          <svg class="icon"><use href="/shared/icons.svg#i-printer"/></svg>
-          <h2>Drukowanie</h2>
+          <h2 id="cat1">Przygotowanie</h2>
+          <p>Zanim powstaną dokumenty</p>
         </div>
         <div class="tool-grid">
-          <article class="tool-card panel" data-app="drukarka">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-printer"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Drukarka dokumentów</h3>
-            <p>Dodaj dokumenty, ustaw kolejność i liczbę kopii, wyślij całą paczkę do drukarki.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3001">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="tworzenie-folderow" data-keywords="katalog struktura foldery adresy">
+            <a class="button-link" href="http://127.0.0.1:3013">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-folder-plus"/></svg>
+              <span class="tool-text">
+                <h3>Tworzenie folderów</h3>
+                <span class="tool-desc">Podfoldery inwestycji według tabeli adresowej.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="drukarka-projekty">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-folder"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Drukarka projektów</h3>
-            <p>Wgraj arkusz inwestycji, wybierz adresy — narzędzie znajdzie foldery i ułoży dokumenty w kolejności do druku.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3010">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="kreator-wzorow" data-keywords="szablon wzór word kolory">
+            <a class="button-link" href="http://127.0.0.1:3016">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-template"/></svg>
+              <span class="tool-text">
+                <h3>Kreator wzorów seryjnych</h3>
+                <span class="tool-desc">Z oznaczonego Worda robi gotowy wzór seryjny.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
         </div>
-      </div>
+      </section>
 
-      <div class="tool-category" data-category="Dokumenty">
+      <section class="tool-category" data-category="Dokumenty i dobory" aria-labelledby="cat2">
         <div class="tool-category-head">
-          <svg class="icon"><use href="/shared/icons.svg#i-file-check"/></svg>
-          <h2>Dokumenty</h2>
+          <h2 id="cat2">Dokumenty i dobory</h2>
+          <p>Pliki dla każdego adresu</p>
         </div>
         <div class="tool-grid">
-          <article class="tool-card panel" data-app="dokumenty-seryjne">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-file-check"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Dokumenty seryjne PDF</h3>
-            <p>Wzory Word + tabela Excel → osobny, gotowy PDF dla każdego adresu.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3004">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="dokumenty-seryjne" data-keywords="korespondencja seryjna word excel strona tytułowa przedmiar">
+            <a class="button-link" href="http://127.0.0.1:3004">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-documents"/></svg>
+              <span class="tool-text">
+                <h3>Dokumenty seryjne PDF</h3>
+                <span class="tool-desc">Z Worda i Excela, osobny plik dla każdego adresu.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="kreator-wzorow">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-scan"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Kreator wzorów seryjnych</h3>
-            <p>Zwykły Word z kolorowymi oznaczeniami + przykładowy Excel → gotowy wzór do Dokumentów seryjnych.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3016">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="wnioski-powykonawcze" data-keywords="wm dok.pod materiałowe powykonawcza">
+            <a class="button-link" href="http://127.0.0.1:3005">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-file-done"/></svg>
+              <span class="tool-text">
+                <h3>Wnioski powykonawcze PDF</h3>
+                <span class="tool-desc">Wnioski materiałowe zamienia na powykonawcze.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="wnioski-powykonawcze">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-refresh"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Wnioski powykonawcze PDF</h3>
-            <p>Zamienia wnioski materiałowe Word na uporządkowaną dokumentację powykonawczą PDF.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3005">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="formularze-ecodan" data-keywords="ecodan mitsubishi pompa ciepła raport dobór">
+            <a class="button-link" href="http://127.0.0.1:3003">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-heat"/></svg>
+              <span class="tool-text">
+                <h3>Dobory myEcodan</h3>
+                <span class="tool-desc">Raporty doboru pomp prosto z Excela.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="formularze-ecodan">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-table"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Dobory myEcodan</h3>
-            <p>Dane z Excela trafiają automatycznie do formularza w zewnętrznym systemie — bez ręcznego przepisywania.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3003">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
-          </article>
-
-          <article class="tool-card panel" data-app="formularze-varmero">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-table"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Dobory Varmero</h3>
-            <p>Automatyczny dobór pompy ciepła Varmero z tabeli adresowej — karty wynikowe wracają mailem.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3012">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="formularze-varmero" data-keywords="varmero pompa ciepła karta dobór powietrzna">
+            <a class="button-link" href="http://127.0.0.1:3012">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-fan"/></svg>
+              <span class="tool-text">
+                <h3>Dobory Varmero</h3>
+                <span class="tool-desc">Zgłasza adresy do kalkulatora, karty wracają mailem.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
         </div>
-      </div>
+      </section>
 
-      <div class="tool-category" data-category="PDF">
+      <section class="tool-category" data-category="Skany i PDF-y" aria-labelledby="cat3">
         <div class="tool-category-head">
-          <svg class="icon"><use href="/shared/icons.svg#i-stamp"/></svg>
-          <h2>PDF</h2>
+          <h2 id="cat3">Skany i PDF-y</h2>
+          <p>Porządkowanie gotowych plików</p>
         </div>
         <div class="tool-grid">
-          <article class="tool-card panel" data-app="pieczatki-pdf">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-stamp"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Pieczątki PDF</h3>
-            <p>Dodaje pieczątkę do jednego albo wielu plików PDF — pozycja, rozmiar i strony do wyboru.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3002">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="ocr-audytow" data-keywords="ocr audyt skan pismo odręczne tabela">
+            <a class="button-link" href="http://127.0.0.1:3011">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-scan"/></svg>
+              <span class="tool-text">
+                <h3>OCR audytów</h3>
+                <span class="tool-desc">Odczytuje skany, także pismo ręczne.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="nazywarka-skanow">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-file"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Nazywarka skanów</h3>
-            <p>Otwiera folder skanów na dysku sieciowym i pozwala nadać każdemu plikowi PDF właściwą nazwę na miejscu.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3007">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="nazywarka-skanow" data-keywords="skaner zmiana nazwy pliku skan">
+            <a class="button-link" href="http://127.0.0.1:3007">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-rename"/></svg>
+              <span class="tool-text">
+                <h3>Nazywarka skanów</h3>
+                <span class="tool-desc">Podgląd i nowa nazwa dla każdego skanu.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="protokoly">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-scan"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Zdjęcia do PDF Protokołów</h3>
-            <p>Składa zdjęcia protokołów z folderów adresów w przycięte, czarno-białe PDF-y gotowe do druku.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3014">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="protokoly" data-keywords="zdjęcia protokół odbiór fotografie">
+            <a class="button-link" href="http://127.0.0.1:3014">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-photo"/></svg>
+              <span class="tool-text">
+                <h3>Zdjęcia do PDF Protokołów</h3>
+                <span class="tool-desc">Przycina zdjęcia i składa je do druku.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
+          </article>
+          <article class="tool-card" data-app="pieczatki-pdf" data-keywords="pieczęć stempel podpis pdf">
+            <a class="button-link" href="http://127.0.0.1:3002">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-stamp"/></svg>
+              <span class="tool-text">
+                <h3>Pieczątki PDF</h3>
+                <span class="tool-desc">Stempluje wybrane strony wielu plików naraz.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
         </div>
-      </div>
+      </section>
 
-      <div class="tool-category" data-category="Dane i OCR">
+      <section class="tool-category" data-category="Kompletowanie i druk" aria-labelledby="cat4">
         <div class="tool-category-head">
-          <svg class="icon"><use href="/shared/icons.svg#i-scan"/></svg>
-          <h2>Dane i OCR</h2>
+          <h2 id="cat4">Kompletowanie i druk</h2>
+          <p>Do folderów i na papier</p>
         </div>
         <div class="tool-grid">
-          <article class="tool-card panel" data-app="karty-katalogowe">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-book"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Przypisywanie plików do folderów</h3>
-            <p>Dobiera karty katalogowe po UID albo dokleja audyty/schematy/dokumenty seryjne/dobory po adresie do folderów klientów.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3006">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="karty-katalogowe" data-keywords="karty katalogowe uid audyty schematy dobory kopiowanie">
+            <a class="button-link" href="http://127.0.0.1:3006">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-folder-in"/></svg>
+              <span class="tool-text">
+                <h3>Przypisywanie plików do folderów</h3>
+                <span class="tool-desc">Karty, audyty, schematy i dobory do klientów.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="ocr-audytow">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-scan"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>OCR audytów</h3>
-            <p>Odczytuje skany audytów (także pismo ręczne), dzieli zbiorcze pliki na adresy.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3011">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="drukarka-projekty" data-keywords="drukowanie wydruk projekt inwestycja wm">
+            <a class="button-link" href="http://127.0.0.1:3010">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-folder-print"/></svg>
+              <span class="tool-text">
+                <h3>Drukarka projektów</h3>
+                <span class="tool-desc">Wybierasz adresy, dokumenty układają się same.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
-
-          <article class="tool-card panel" data-app="tworzenie-folderow">
-            <div class="card-topline">
-              <span class="icon-tile"><svg class="icon"><use href="/shared/icons.svg#i-folder"/></svg></span>
-              <span class="badge" aria-label="Status narzędzia">sprawdzam</span>
-            </div>
-            <h3>Tworzenie folderów</h3>
-            <p>Uzupełnia strukturę podfolderów w istniejącym folderze inwestycji na podstawie tabeli adresowej.</p>
-            <div class="card-foot">
-              <a class="button-link btn btn-secondary" href="http://127.0.0.1:3013">Otwórz</a>
-              <span class="card-meta hint" aria-hidden="true"></span>
-            </div>
+          <article class="tool-card" data-app="drukarka" data-keywords="drukowanie wydruk kolejka kopie dwustronnie">
+            <a class="button-link" href="http://127.0.0.1:3001">
+              <svg class="icon tool-icon" aria-hidden="true"><use href="/shared/icons.svg#i-printer"/></svg>
+              <span class="tool-text">
+                <h3>Drukarka dokumentów</h3>
+                <span class="tool-desc">Własna kolejka plików PDF i Word, kopie, druk dwustronny.</span>
+                <span class="card-meta"></span>
+              </span>
+              <span class="badge" role="status" hidden></span>
+              <svg class="icon tool-go" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-right"/></svg>
+            </a>
           </article>
         </div>
-      </div>
+      </section>
 
       <p class="tool-search-empty state" id="toolSearchEmpty">
         <span class="state-icon"><svg class="icon icon-lg"><use href="/shared/icons.svg#i-search"/></svg></span>
-        <span>Brak narzędzi pasujących do „<span id="toolSearchEmptyQuery"></span>”.</span>
+        <span>Nie ma narzędzia pasującego do „<span id="toolSearchEmptyQuery"></span>”.</span>
       </p>
     </div>
   </main>
@@ -299,11 +295,10 @@
         <p class="hint u-mb-4">
           Aktualna wersja: <strong id="updateCurrentVersion">-</strong><br>
           Nowa wersja: <strong id="updateLatestVersion">-</strong><br>
-          Opublikowano: <span id="updatePublishedAt">-</span><br>
-          Pobranie tylko przygotowuje aktualizację - zostanie zastosowana dopiero po zamknięciu Scyzoryka (ikona w zasobniku) i ponownym uruchomieniu.
+          Opublikowano: <span id="updatePublishedAt">-</span>
         </p>
         <div class="option-field">
-          <span class="option-label">Opis zmian</span>
+          <span class="option-label">Co nowego</span>
           <p class="u-pre-block" id="updateReleaseNotes"></p>
         </div>
         <div id="updateProgressBox" class="hidden u-mt-4" aria-live="polite">
@@ -313,10 +308,10 @@
           </div>
           <div class="progress"><div class="bar" id="updateProgressBarFill"></div></div>
         </div>
-        <div id="updateErrorBox" class="alert hidden u-mt-4" role="alert">
+        <div id="updateErrorBox" class="alert alert-warning hidden u-mt-4" role="alert">
           <svg class="icon"><use href="/shared/icons.svg#i-alert-circle"/></svg>
           <div class="alert-body">
-            <div class="alert-title">Nie udało się zainstalować aktualizacji.</div>
+            <div class="alert-title">Aktualizacja nie została zainstalowana.</div>
             <div id="updateErrorMessage"></div>
           </div>
         </div>

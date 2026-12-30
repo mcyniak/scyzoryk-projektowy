@@ -76,7 +76,7 @@ together by `npm run test:regressions`, see below).
 - **Lazy-start** (since 2026-08-21, audit — resting RAM/CPU footprint): apps are **not** spawned at panel
   boot. Each child process (`spawn(process.execPath, ['server.js'], { cwd: app.dir, ... })`) starts only
   on demand, via `ensureChildStarted()` / `POST /api/apps/:slug/start` — the same route the panel UI's
-  "Otwórz" button calls before navigating (it polls `/api/apps` until `running` flips true, then
+  tool links call before navigating (it polls `/api/apps` until `running` flips true, then
   redirects) and the one `apps/pipeline/src/childAppClient.js#ensureChildAppRunning` calls before every
   cross-app HTTP request, since Pipeline itself drives other child apps' APIs and can't assume the user
   ever opened them by hand. `startChild()` captures stdout/stderr into prefixed log lines and auto-restarts
@@ -412,10 +412,15 @@ new app, copy this rather than inventing a new one:
   220 ppi of their displayed size and recompresses heavy JPEGs (q85/q80); `PhotoGallery.PrepareImage` also
   recompresses unresized heavy JPEGs. Real Wierzchlas PDF 11.2 MB → 6.95 MB (Word: 4.96 MB). Disable with
   `SCYZORYK_NO_IMAGE_COMPRESSION=1`.
-- `shared-styles/base.css` — intended single source of truth for panel CSS, but per its own README is
-  **not yet wired up** to any app; each app currently still has its own inline/`styles.css`. Don't assume
-  editing `shared-styles/base.css` affects any running app yet — check `shared-styles/README.md` before
-  touching shared styling.
+- `shared-styles/` (`tokens.css` → `components.css` → the app's own `app.css`, plus `icons.svg`, `theme.js`)
+  is served by the panel and every app under `/shared` and **is** the single source of truth for looks:
+  one edit changes all 14 tools. Read `docs/UI-DESIGN-SYSTEM.md` first. Since the 2026-12-30 refresh:
+  red header bar everywhere (`--bg-header`), tool pages start with `.tool-intro` (no more `.hero`/`.kicker`,
+  enforced by `test/group21-shared-ui.test.js`), `theme.js` wraps every plain `<input type=file>` in
+  `.file-picker`, and `.path-row` inputs suggest recently used folders shared across tools via a cookie
+  (opt out with `data-no-path-history` — Nazywarka's scanner path is deliberately never remembered).
+  A file input that JS clears (`value = ''`) must not be `required`: the browser then silently blocks every
+  submit (this broke Pieczątki PDF completely in v1.7.0–1.8.2).
 - Printing apps (`drukarka`, `drukarka-projekty`) share printing logic via `lib/printing.js` +
   `lib/printing/print-file.ps1` (+ vendored `SumatraPDF.exe` and `lib/printing/ghostscript/`) —
   consolidated 2026-07-15 from two bit-identical per-app copies that had already started drifting
@@ -540,6 +545,22 @@ new app, copy this rather than inventing a new one:
   `server.js`'s `resolveUpdateRoot()`/`lib/appPaths.js`'s `getDataRoot()` exactly, including the same
   `SCYZORYK_UPDATE_ROOT`/`SCYZORYK_DATA_ROOT` override env vars (also used to isolate
   `UpdateApplierTests.cs` from the real `%LOCALAPPDATA%`).
+- **Update flow (2026-12-30)**: panel downloads + verifies in the background (`updateService.startInstall`,
+  resumes broken downloads with `Range`), then writes `Updates/pending-update.json`. It is applied either
+  (a) by "Zainstaluj teraz" → `POST /api/update/apply` → `updateService.applyNow()`, which refuses while
+  printing or while any tool is busy (`getBusyTools`: `X-Scyzoryk-Busy` response header counting in-flight
+  mutations in `lib/localRequestSecurity.js`, `busy`/`queue` in `/api/health`), spawns the launcher copy and
+  confirms it started by its fresh `logs/update-*.log`; or (b) at the next cold start
+  (`LauncherApp.ApplyPendingUpdateIfAnyAsync` — skipped when the panel already answers, so clicking the
+  shortcut no longer kills running work). After installing, `UpdateApplier.RestartLauncher` brings back the
+  tray icon (and the panel for a manual start). Any refusal/failure leaves the marker for the next start.
+  - **Root cause of the v1.1.14–1.1.17 failures**: `Process.Kill(entireProcessTree: true)` throws
+    `InvalidOperationException` when the *caller* is a descendant of the target; an updater spawned from the
+    panel is a descendant of both `node.exe` and the tray `Scyzoryk.exe`, and the exception was swallowed as
+    "already dead". Always kill through `ProcessManager.TryKillProcess` (falls back to plain `Kill()`);
+    `ProcessManagerAncestorKillTests` reproduces it with real processes.
+  - Release notes shown in the panel come from `docs/zmiany/<version>.md` (Polish, user-facing, plain
+    bullets) via `release-public-installer.yml`; without that file users see GitHub's empty auto-notes.
 - User-visible address is `http://scyzoryk.localhost:3000` (`InstallPaths.PanelUrl`, always this fixed
   label regardless of `SCYZORYK_HOST`) — `.localhost` is a reserved TLD (RFC 6761): every modern browser
   and Windows itself resolve any `*.localhost` name straight to loopback, with no hosts-file entry, no

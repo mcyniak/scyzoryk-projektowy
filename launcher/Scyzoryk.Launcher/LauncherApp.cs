@@ -99,7 +99,7 @@ public sealed class LauncherApp
             LauncherMode.Autostart => await RunAutostartAsync().ConfigureAwait(false),
             LauncherMode.Stop => await RunStopAsync().ConfigureAwait(false),
             LauncherMode.Health => await RunHealthAsync().ConfigureAwait(false),
-            LauncherMode.ApplyUpdate => await RunApplyUpdateAsync(args.InstallerPath!, args.ExpectedVersion!, args.ParentPid, args.ResidentTrayPid).ConfigureAwait(false),
+            LauncherMode.ApplyUpdate => await RunApplyUpdateAsync(args).ConfigureAwait(false),
             LauncherMode.RegisterAutostart => RunRegisterAutostart(),
             LauncherMode.UnregisterAutostart => RunUnregisterAutostart(),
             _ => LogUnknownArgumentAndExit(),
@@ -381,11 +381,15 @@ public sealed class LauncherApp
     /// przerazajacego okna bledu - wynik i tak trafia do last-result.json,
     /// ktore czyta panel.
     /// </summary>
-    private async Task<int> RunApplyUpdateAsync(string installerPath, string expectedVersion, string? parentPid, string? residentTrayPid)
+    private async Task<int> RunApplyUpdateAsync(ParsedArgs args)
     {
         try
         {
-            await _updateApplier.ApplyAsync(installerPath, expectedVersion, parentPid, residentTrayPid).ConfigureAwait(false);
+            // Okno pokazuje TEN proces (kopia z Updates\<wersja>\), a nie ten, ktory go
+            // uruchomil: tamten dziala z installDir\Scyzoryk.exe, wiec aktualizator zabija
+            // go razem z oknem w pierwszych sekundach instalacji.
+            if (args.ShowProgress) _startupProgress.Show("Instalowanie aktualizacji Scyzoryka Projektowego - to moze potrwac kilka minut...");
+            await _updateApplier.ApplyAsync(args.InstallerPath!, args.ExpectedVersion!, args.ParentPid, args.ResidentTrayPid, args.OpenPanel).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -393,6 +397,10 @@ public sealed class LauncherApp
             {
                 ["exception"] = ex.ToString(),
             });
+        }
+        finally
+        {
+            if (args.ShowProgress) _startupProgress.Close();
         }
 
         return ExitCodes.Ok;
@@ -431,6 +439,17 @@ public sealed class LauncherApp
     {
         var pendingPath = Path.Combine(_paths.UpdateRoot, "pending-update.json");
         if (!File.Exists(pendingPath)) return false;
+
+        // "Zimny start" trzeba SPRAWDZIC, nie zakladac: klikniecie skrotu przy dzialajacym
+        // Scyzoryku (najczestszy sposob na otwarcie panelu) instalowalo aktualizacje od
+        // razu i zabijalo trwajace zadania (np. dobory w polowie paczki). Znacznik zostaje
+        // na dysku; panel ma przycisk "Zainstaluj teraz", ktory najpierw pyta narzedzia,
+        // czy nie pracuja (lib/updateService.js#applyNow).
+        if (await _health.IsRespondingOnceAsync(_paths.HealthUrl, TimeSpan.FromSeconds(2)).ConfigureAwait(false))
+        {
+            _logger.Log(LogLevel.Info, "Oczekujaca aktualizacja czeka - Scyzoryk juz dziala, nie przerywam pracy.");
+            return false;
+        }
 
         PendingUpdate? pending;
         try
@@ -472,8 +491,9 @@ public sealed class LauncherApp
         string actualHash;
         try
         {
-            var bytes = await File.ReadAllBytesAsync(pending.InstallerPath).ConfigureAwait(false);
-            actualHash = Convert.ToHexString(SHA256.HashData(bytes));
+            // Strumieniowo - pelny instalator ma ok. 700 MB i caly ladowal w pamieci.
+            await using var stream = File.OpenRead(pending.InstallerPath);
+            actualHash = Convert.ToHexString(await SHA256.HashDataAsync(stream).ConfigureAwait(false));
         }
         catch (Exception ex)
         {
@@ -504,7 +524,7 @@ public sealed class LauncherApp
         var spawn = _processManager.StartDetached(pending.LauncherExePath, new[]
         {
             "--apply-update", pending.InstallerPath, pending.ExpectedVersion, pending.InstallDir,
-        });
+        }.Concat(showProgress ? new[] { string.Empty, string.Empty, "--show-progress", "--open-panel" } : Array.Empty<string>()).ToArray());
 
         TryDeletePendingUpdateMarker(pendingPath);
 
@@ -514,43 +534,11 @@ public sealed class LauncherApp
             return false;
         }
 
-        // Reczny start uzytkownika z oczekujaca aktualizacja (zimny start po
-        // pobraniu release'u): cicha instalacja moze trwac dlugo (kopiowanie
-        // node_modules 14 apek + Chromium + Ghostscript), a do tej pory ten
-        // proces konczyl sie OD RAZU po odpaleniu --apply-update - uzytkownik
-        // widzial "nic sie nie dzieje". Zadane na zywo 2026-08-24: przy recznym
-        // starcie pokaz okno postepu i CZEKAJ az proces aktualizacji sie skonczy
-        // (on sam potem restartuje serwer). Tryb cichy (--autostart) bez zmian -
-        // tam okno ma nigdy nie wyskakiwac.
-        if (showProgress)
-        {
-            _startupProgress.Show("Instalowanie aktualizacji Scyzoryka Projektowego - to moze potrwac chwile...");
-            try
-            {
-                var deadline = DateTime.UtcNow.AddMinutes(20);
-                while (DateTime.UtcNow < deadline)
-                {
-                    await Task.Delay(500).ConfigureAwait(false);
-                    bool stillRunning;
-                    try
-                    {
-                        using var proc = System.Diagnostics.Process.GetProcessById(spawn.Pid);
-                        stillRunning = !proc.HasExited;
-                    }
-                    catch
-                    {
-                        // Proces juz nie istnieje (GetProcessById rzuca) - skonczyl sie.
-                        stillRunning = false;
-                    }
-                    if (!stillRunning) break;
-                }
-            }
-            finally
-            {
-                _startupProgress.Close();
-            }
-        }
-
+        // Przy recznym starcie okno postepu i otwarcie panelu po instalacji robi
+        // odpalona kopia (--show-progress/--open-panel wyzej). Ten proces konczy sie od
+        // razu: do 2026-12-30 czekal tu z wlasnym oknem, ale dziala z tego samego
+        // Scyzoryk.exe, ktory instalator podmienia, wiec aktualizator zabijal go po chwili -
+        // okno znikalo, a panel sam sie nie otwieral.
         return true;
     }
 

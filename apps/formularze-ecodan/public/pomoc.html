@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-table"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-heat"/></svg>
           <strong>Pomoc — Dobory myEcodan</strong>
         </div>
       </div>
@@ -50,8 +50,8 @@
         <li>Kliknij pole pliku i wybierz Excel inwestycji (.xlsx), potem kliknij <strong>Sprawdź adresy</strong>, żeby wczytać listę wierszy z arkusza.</li>
         <li>Uzupełnij nazwę inwestycji oraz lokalizację/kod pocztowy — to pole jest używane tylko dla wierszy, które nie mają własnej kolumny lokalizacji.</li>
         <li>Po wczytaniu listy zaznacz w tabeli adresy, dla których chcesz wygenerować raporty. Możesz szukać po adresie, osobie albo numerze wiersza, oraz zaznaczyć lub odznaczyć wszystkie naraz.</li>
-        <li>Zostaw zaznaczone <strong>Pomiń już gotowe raporty</strong>, jeśli nie chcesz ponownie generować plików, które już istnieją w folderze wyników.</li>
-        <li>Kliknij <strong>Start generowania PDF</strong> i obserwuj postęp: liczbę zrobionych wierszy, gotowych PDF-ów oraz błędów.</li>
+        <li>Zostaw zaznaczone <strong>Pomiń raporty, które już są w folderze zapisu</strong>, jeśli nie chcesz ponownie generować plików, które już istnieją w folderze wyników.</li>
+        <li>Kliknij <strong>Utwórz PDF-y</strong> i obserwuj postęp: liczbę zrobionych wierszy, gotowych PDF-ów oraz błędów.</li>
         <li>Pojedynczy adres może zakończyć się błędem — reszta zadania jest kontynuowana. Sprawdź listę „Ostatnie wyniki”, popraw dane w Excelu i w razie potrzeby wygeneruj ponownie tylko brakujące adresy.</li>
         <li>Po zakończeniu kliknij <strong>Pobierz ZIP z wynikami</strong> — paczka zawiera PDF-y, wyniki.csv i bledy.txt.</li>
       </ol>
@@ -65,7 +65,7 @@
       <dl class="help-errors">
         <div><dt>„Dozwolone są tylko pliki .xlsx. Pliki .xls zapisz najpierw jako .xlsx”</dt><dd>Program sprawdza rozszerzenie pliku inwestycji. Otwórz stary .xls w Excelu i zapisz go jako .xlsx, potem wgraj ponownie.</dd></div>
         <div><dt>„Plik nie wygląda jak poprawny XLSX. Sprawdź, czy to nie jest skrót .gsheet albo stary plik .xls”</dt><dd>Program sprawdza realną zawartość pliku, nie tylko rozszerzenie. Zwykle chodzi o eksport z Google Sheets zapisany jako skrót albo plik z podmienionym rozszerzeniem — otwórz go w Excelu i zapisz ponownie jako .xlsx.</dd></div>
-        <div><dt>„Nie przesłano pliku Excel”</dt><dd>Kliknięto „Sprawdź adresy” albo „Start generowania PDF” bez wybrania pliku w polu Excel — wybierz plik inwestycji i spróbuj ponownie.</dd></div>
+        <div><dt>„Nie przesłano pliku Excel”</dt><dd>Kliknięto „Sprawdź adresy” albo „Utwórz PDF-y” bez wybrania pliku w polu Excel — wybierz plik inwestycji i spróbuj ponownie.</dd></div>
         <div><dt>„Limit czasu rekordu przekroczony (… s). Sesja została zamknięta i zostanie uruchomiona ponownie”</dt><dd>Strona my-ecodan.me nie odpowiedziała w oczekiwanym czasie dla danego adresu. Program sam zamyka sesję przeglądarki i ponawia próbę — nie trzeba nic robić, chyba że błąd powtarza się dla wielu adresów pod rząd (wtedy sprawdź połączenie z internetem).</dd></div>
         <div><dt>„Strona Ecodan nie pokazała »Pobierz raport«, bo uznaje jeden z wcześniejszych kroków za nieukończony”</dt><dd>Zwykle winny jest krok Strefa klimatyczna, który nie zapisał się przez skrót nawigacji. Spróbuj wygenerować ten sam adres jeszcze raz — druga próba zwykle przechodzi cały formularz od nowa i kończy się poprawnie.</dd></div>
         <div><dt>„Nie udało się skrócić PDF do pierwszych 3 stron”</dt><dd>Pobrany z my-ecodan.me plik PDF nie dał się przyciąć do wymaganych trzech stron (np. był uszkodzony w trakcie pobierania). Wygeneruj ten adres ponownie.</dd></div>

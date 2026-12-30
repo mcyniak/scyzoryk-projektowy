@@ -4,7 +4,7 @@ namespace Scyzoryk.Launcher;
 /// Wynik parsowania - dla wiekszosci trybow InstallerPath/ExpectedVersion/
 /// RealInstallDir sa puste (nieuzywane). Wypelnione wylacznie dla ApplyUpdate.
 /// </summary>
-public sealed record ParsedArgs(LauncherMode Mode, string? InstallerPath = null, string? ExpectedVersion = null, string? RealInstallDir = null, string? ParentPid = null, string? ResidentTrayPid = null);
+public sealed record ParsedArgs(LauncherMode Mode, string? InstallerPath = null, string? ExpectedVersion = null, string? RealInstallDir = null, string? ParentPid = null, string? ResidentTrayPid = null, bool ShowProgress = false, bool OpenPanel = false);
 
 /// <summary>
 /// Parsuje argumenty wiersza polecen. Kazdy argument jest analizowany jako
@@ -56,7 +56,14 @@ public static class ArgsParser
                     // rowniez OPCJONALNY z tego samego powodu - patrz
                     // UpdateApplier.EnsureResidentTrayStopped, audyt 2026-08-17.
                     var residentTrayPid = args.Length >= 6 && !string.IsNullOrWhiteSpace(args[5]) ? args[5] : null;
-                    return new ParsedArgs(LauncherMode.ApplyUpdate, args[1], args[2], args[3], parentPid, residentTrayPid);
+                    // Od 7. argumentu: opcje (nieznane sa ignorowane).
+                    //   --show-progress  okno postepu na czas instalacji,
+                    //   --open-panel     po instalacji otworz panel w przegladarce.
+                    // Kopie Scyzoryk.exe robi lib/updateService.js z TEJ SAMEJ, zainstalowanej
+                    // wersji, wiec wywolujacy i parser zawsze znaja te same opcje.
+                    var options = args.Skip(6).ToArray();
+                    return new ParsedArgs(LauncherMode.ApplyUpdate, args[1], args[2], args[3], parentPid, residentTrayPid,
+                        ShowProgress: options.Contains("--show-progress"), OpenPanel: options.Contains("--open-panel"));
                 }
                 return new ParsedArgs(LauncherMode.Unknown);
             default:

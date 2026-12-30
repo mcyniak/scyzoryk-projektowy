@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-file-pdf"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-photo"/></svg>
           <strong>Zdjęcia do PDF Protokołów</strong>
         </div>
       </div>
@@ -36,26 +36,30 @@
       </div>
     </header>
 
-    <section class="panel intro-panel">
-      <div class="intro-text">
-        <div class="kicker">Zdjęcia protokołów → gotowy PDF</div>
+    <section class="tool-intro">
+      <div>
         <h1>Złóż zdjęcia protokołów w PDF do druku</h1>
-        <p class="lead">Wpisz folder bazowy z adresami (tak samo jak w drukarce projektów). Narzędzie wejdzie w każdy folder adresu, znajdzie zdjęcia protokołu, wytnie tło i cienie, zamieni na czarno-białe (mniej tuszu) i złoży w jeden PDF. Podgląd przed zapisem - nic nie trafia na dysk automatycznie.</p>
+        <p class="lead">Narzędzie znajdzie zdjęcia w folderach adresów, wytnie tło i cienie i złoży czarno-biały PDF. Nic nie zapisze bez Twojej zgody.</p>
       </div>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wskaż folder</li>
+        <li>Sprawdź podgląd</li>
+        <li>Zapisz PDF</li>
+      </ol>
     </section>
 
     <section class="panel" id="scanPanel">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">Folder bazowy</h2>
-          <p class="panel-desc">Np. G:\Dyski współdzielone\...\Projekty\Wysłane do gminy</p>
+          <h2 class="panel-title">Folder z adresami</h2>
+          <p class="panel-desc">Ten sam, który wskazujesz w Drukarce projektów.</p>
         </div>
       </div>
       <div class="field-row">
         <label class="option-field u-span-full">
-          <span class="option-label">Ścieżka folderu z adresami</span>
+          <span class="option-label">Ścieżka folderu</span>
           <div class="path-row">
-            <input id="baseFolderInput" type="text" placeholder="G:\Dyski współdzielone\..." autocomplete="off" />
+            <input id="baseFolderInput" type="text" placeholder="G:\Dyski współdzielone\...\Projekty\Wysłane do gminy" autocomplete="off" />
             <button type="button" class="btn btn-secondary" id="browseFolderBtn">Przeglądaj...</button>
           </div>
         </label>

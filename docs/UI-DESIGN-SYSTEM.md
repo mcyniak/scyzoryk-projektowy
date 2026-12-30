@@ -66,7 +66,8 @@ wymaga bundlera ani zmiany architektury supervisora.
 
 Pełna lista klas: `.app-header`, `.btn` (+ `.btn-primary/secondary/ghost/danger/icon`),
 pola formularzy (`input`, `select`, custom `checkbox`/`radio`/`.switch`), `.dropzone`,
-`.panel`/`.card`, `.hero`/`.kicker`/`.lead`/`.pill-list`, `.modal-overlay`/`.modal-box`,
+`.panel`/`.card`, `.tool-intro`/`.lead`/`.how-steps`, `.mode-card`, `.choice`, `.path-row`,
+`.folder-tree`, `.file-picker`, `.modal-overlay`/`.modal-box`,
 `.tooltip`, `.badge` (+ warianty), `.alert` (+ warianty, z rozwijanymi szczegółami
 technicznymi), `.table` (sticky header), `.progress`/`.skeleton`, `.state`
 (empty/success/error), `.stepper`, `.file-list`/`.file-item` (draggable),
@@ -121,3 +122,22 @@ wyłącza animacje, statusy nigdy nie polegają wyłącznie na kolorze (ikona + 
 Zmień **tylko** `shared-styles/tokens.css` lub `components.css` — efekt jest
 natychmiastowy we wszystkich modułach (bez kopiowania, bez ryzyka rozjechania
 się kopii). To był główny problem poprzedniego podejścia.
+
+## Zmiany 2026-12-30 (odświeżenie panelu i narzędzi)
+
+- **Górny pasek = czerwona rękojeść scyzoryka** (`--bg-header`), ten sam na panelu i we
+  wszystkich narzędziach, na pełną szerokość okna. Tekst na nim: `--header-fg`.
+- **Panel** układa narzędzia według etapów pracy (przygotowanie → dokumenty → skany →
+  druk). Status pokazuje się tylko wtedy, gdy coś mówi (działa / uruchamia się / awaria).
+  Nowe narzędzie: dopisz `.tool-card` z `data-app` i `data-keywords` (słowa do wyszukiwarki).
+- **Wstęp narzędzia** to `.tool-intro`: `h1`, jedno zdanie `.lead`, opcjonalnie `.how-steps`.
+  Stare `.hero`/`.kicker`/`.pill-list` usunięte (pilnuje tego `test/group21-shared-ui.test.js`).
+- **Pole pliku**: pisz zwykły `<input type="file">`, `theme.js` sam owinie go w `.file-picker`
+  (nazwa pliku, przeciąganie, kontrola rozszerzenia). Wyjątki: `hidden`, `data-native-file`
+  i inputy wewnątrz `.dropzone`. Inputu czyszczonego z JS (`value = ''`) nie oznaczaj
+  `required` - przeglądarka zablokuje wtedy wysłanie formularza.
+- **Ostatnie ścieżki**: pola w `.path-row` podpowiadają 6 ostatnio użytych folderów, wspólnie
+  dla wszystkich narzędzi (ciasteczko). `data-path-kind="file"` = osobna lista plików,
+  `data-no-path-history` = nie zapamiętuj.
+- `[hidden]` zawsze ukrywa element, także z `display: flex/grid` w klasie.
+- Czerwień jako tekst lub ikona: `--brand-text` (w trybie ciemnym jaśniejsza), nie `--brand-600`.

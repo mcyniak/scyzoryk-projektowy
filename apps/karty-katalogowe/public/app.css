@@ -1,9 +1,8 @@
 /* Przypisywanie plikow do folderow (dawniej "Karty katalogowe") - style specyficzne dla tego modulu (reszta: /shared/*.css) */
 
 .kk-field { margin-bottom: var(--space-4); }
-.kk-field label { display: block; font-weight: 700; margin-bottom: 8px; color: var(--text-secondary); font-size: var(--text-sm); }
+.kk-field label, .kk-field > .label { display: block; font-weight: 650; margin-bottom: 6px; color: var(--text-secondary); font-size: var(--text-sm); }
 .kk-field input[type=text] { width: 100%; box-sizing: border-box; }
-.kk-field input[type=file] { padding: 10px 0; }
 .kk-hint { font-size: var(--text-sm); color: var(--text-tertiary); margin-top: 8px; }
 
 /* Opis trybu: krotkie zdanie wstepne + lista punktowana (budowane przez
@@ -11,8 +10,7 @@
 #kkModeDesc p { margin: 0 0 8px; }
 #kkModeDesc ul { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 
-.kk-mode-row { display: flex; gap: var(--space-4); flex-wrap: wrap; }
-.kk-mode-option { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--text-primary); cursor: pointer; }
+.kk-mode-desc { margin: var(--space-4) 0 var(--space-5); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--bg-sunken); max-width: none; }
 
 /* Audyty/schematy/dokumenty seryjne - zip ALBO sciezka, wybor per pole.
    Kazdy dodatek to osobny tryb "Rodzaj" (jak Solary/Pompy) - widoczna tylko
@@ -21,9 +19,8 @@
 #kkAudytySection[hidden],
 #kkSchematySection[hidden],
 #kkDokumentySeryjneSection[hidden] { display: none; }
-.kk-dodatek-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.kk-dodatek-row input[type=file] { flex: 0 0 auto; max-width: 220px; }
-.kk-dodatek-row .path-row { flex: 1; min-width: 260px; }
+.kk-dodatek-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+@media (max-width: 860px) { .kk-dodatek-row { grid-template-columns: minmax(0, 1fr); } }
 .kk-or { color: var(--text-tertiary); font-weight: 600; font-size: var(--text-sm); }
 
 .kk-summary { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: var(--space-4); }
@@ -46,17 +43,5 @@
 #runBtn[hidden] { display: none !important; }
 .kk-run-controls { margin-top: var(--space-5); }
 
-/* Przegladarka folderow w stronie (przycisk "Przegladaj..." + modal) - patrz
-   lib/folderBrowse.js dla uzasadnienia (natywne okno Windows nie dziala
-   niezawodnie na tej maszynie). */
-.path-row { display: flex; gap: var(--space-3); align-items: center; }
-.path-row input { flex: 1; min-width: 0; }
-.path-row button { white-space: nowrap; flex: none; }
-.folder-tree { margin-top: var(--space-4); max-height: 420px; overflow: auto; border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); }
-.folder-row { display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-bottom: 1px solid var(--border-default); font-size: var(--text-sm); font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; }
-.folder-row:last-child { border-bottom: 0; }
-.folder-row.clickable { cursor: pointer; }
-.folder-row.clickable:hover { background: var(--bg-surface-muted); }
-.folder-row.up-nav { color: var(--text-secondary); font-weight: 700; font-family: inherit; }
 button.kk-chip { cursor: pointer; font-family: inherit; }
 .kk-chip.is-active { outline: 2px solid currentColor; outline-offset: 1px; }

@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-settings"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-investment"/></svg>
           <strong>Obsługa całej inwestycji</strong>
         </div>
       </div>
@@ -36,20 +36,16 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Cała inwestycja naraz</div>
-        <h1>Odpal po kolei kilka narzędzi dla jednej inwestycji</h1>
-        <p class="lead">Wskaż tabelę adresową - program sam rozpozna, jakie instalacje w niej są (pompy powietrzne / gruntowe, kolektory, kotły) i pokaże tylko sensowne kroki. Każdy krok to to samo narzędzie, które i tak dziś otwierasz osobno - tylko odpalone automatycznie, po kolei.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Przeprowadź całą inwestycję jednym przebiegiem</h1>
+        <p class="lead">Program rozpozna instalacje w tabeli adresowej, pokaże tylko potrzebne kroki i wykona je po kolei.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Wgraj tabelę adresową (.xlsx).</div>
-          <div class="pill">Odznacz adresy, których nie chcesz.</div>
-          <div class="pill">Zaznacz kroki, podaj ścieżki, uruchom.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wgraj tabelę adresową</li>
+        <li>Wybierz adresy</li>
+        <li>Zaznacz kroki i uruchom</li>
+      </ol>
     </section>
 
     <div id="topNotice" class="panel notice hidden" role="alert"></div>
@@ -69,10 +65,10 @@
       <div class="panel-header">
         <div>
           <h2 class="panel-title"><span class="step-num">1</span>Tabela adresowa</h2>
-          <p class="panel-desc">Ten sam plik, który wskazujesz dziś osobno w każdym narzędziu.</p>
+          <p class="panel-desc">Wystarczy wskazać ją raz, trafi do wszystkich kroków.</p>
         </div>
       </div>
-      <label>Tabela adresowa (.xlsx)
+      <label>Plik Excel (.xlsx)
         <input type="file" name="excel" id="excelFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
       </label>
       <div id="analyzaBox" class="sheet-summary hidden"></div>
@@ -142,7 +138,7 @@
     <div class="modal-box" role="document">
       <div class="modal-head">
         <strong id="folderBrowseTitle">Wybierz folder</strong>
-        <button type="button" class="btn btn-ghost btn-sm" id="folderBrowseClose" aria-label="Zamknij">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="folderBrowseClose" aria-label="Zamknij"><svg class="icon"><use href="/shared/icons.svg#i-x"/></svg></button>
       </div>
       <div class="modal-body">
         <p class="small" id="folderBrowseCurrentPath"></p>

@@ -36,32 +36,32 @@
       </div>
     </header>
 
-    <section class="panel intro-panel">
-      <div class="intro-text">
-        <div class="kicker">Drukowanie dokumentów</div>
+    <section class="tool-intro">
+      <div>
         <h1>Dodaj, ułóż i wydrukuj</h1>
-        <p class="lead">Dodaj pliki PDF/DOC/DOCX, ustaw kolejność, wybierz kopie oraz druk jednostronny albo dwustronny i uruchom drukowanie z jednego miejsca.</p>
+        <p class="lead">Pliki PDF i Word w jednej serii, w kolejności, którą sam ustalisz.</p>
       </div>
-      <button id="addBtn" type="button" class="btn btn-primary btn-lg">
-        <svg class="icon"><use href="/shared/icons.svg#i-plus"/></svg>
-        Dodaj pliki
-      </button>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Dodaj pliki</li>
+        <li>Ustaw kolejność</li>
+        <li>Drukuj</li>
+      </ol>
     </section>
 
     <section class="panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Kolejka i podgląd</h2>
-          <p class="panel-desc">Przeciągnij pliki na pole po lewej albo użyj przycisku „Dodaj pliki” powyżej.</p>
-        </div>
-      </div>
-
       <div class="split workspace">
         <div class="left">
-          <div id="dropZone" class="dropzone">
+          <div class="queue-head">
+            <h2 class="panel-title">Kolejka</h2>
+            <button id="addBtn" type="button" class="btn btn-secondary btn-sm">
+              <svg class="icon"><use href="/shared/icons.svg#i-plus"/></svg>
+              Dodaj pliki
+            </button>
+          </div>
+          <div id="dropZone" class="dropzone" role="button" tabindex="0">
             <svg class="icon icon-lg"><use href="/shared/icons.svg#i-upload-cloud"/></svg>
-            <strong>Przeciągnij tutaj pliki</strong>
-            <span class="dz-hint">albo kliknij „Dodaj pliki” u góry</span>
+            <strong>Przeciągnij pliki albo kliknij</strong>
+            <span class="dz-hint">PDF, DOC, DOCX</span>
           </div>
           <ul id="fileList" class="file-list"></ul>
         </div>
@@ -77,7 +77,7 @@
           </div>
           <div class="doc-viewer-stage">
             <iframe id="pdfPreview" title="Podgląd PDF"></iframe>
-            <div id="previewFallback" class="preview-fallback">Wybierz PDF z listy</div>
+            <div id="previewFallback" class="preview-fallback">Tu zobaczysz podgląd pliku z kolejki</div>
           </div>
         </aside>
       </div>
@@ -113,7 +113,6 @@
         </label>
 
         <label class="option-field option-field-checkbox">
-          <span class="option-label">&nbsp;</span>
           <span class="option-checkbox-row">
             <input id="mergeFilesInput" type="checkbox" checked />
             Łącz sąsiadujące PDF-y w jeden plik
@@ -122,19 +121,18 @@
         <input id="delayInput" type="hidden" value="1" />
       </div>
 
-      <div id="jobSummary" class="hint job-summary">1 kopia · dwustronnie · kolejność plików z listy</div>
-
       <div class="controls">
-        <button id="clearBtn" class="btn btn-secondary" type="button">Wyczyść</button>
+        <div id="jobSummary" class="hint job-summary"></div>
+        <button id="clearBtn" class="btn btn-ghost" type="button">Wyczyść kolejkę</button>
         <button id="cancelPrintBtn" class="btn btn-danger btn-lg" type="button" hidden title="Zatrzymuje wysyłanie kolejnych plików i usuwa z kolejki drukarki zadania tej serii, których drukarka jeszcze nie pobrała">Przerwij drukowanie</button>
         <button id="printBtn" class="btn btn-primary btn-lg print" type="button">
           <svg class="icon"><use href="/shared/icons.svg#i-printer"/></svg>
-          Drukuj
+          <span id="printBtnLabel">Drukuj</span>
         </button>
       </div>
 
       <div class="status-box">
-        <div id="statusText">Gotowy</div>
+        <div id="statusText" role="status"></div>
         <div class="progress">
           <div id="progressBar"></div>
         </div>

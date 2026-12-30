@@ -205,11 +205,14 @@ function renderAnalysis(json) {
   const box = document.querySelector('#analyzaBox');
   const p = json.podsumowanie;
   const pills = [];
-  if (p.pompyPowietrzne) pills.push(`<div class="sheet-pill"><strong>${p.pompyPowietrzne}</strong> pomp powietrznych</div>`);
-  if (p.pompyGrunt) pills.push(`<div class="sheet-pill"><strong>${p.pompyGrunt}</strong> pomp gruntowych</div>`);
-  if (p.pompyNieznane) pills.push(`<div class="sheet-pill"><strong>${p.pompyNieznane}</strong> pomp o nierozpoznanym rodzaju</div>`);
-  if (p.kolektory) pills.push(`<div class="sheet-pill"><strong>${p.kolektory}</strong> zestawów solarnych</div>`);
-  if (p.kotly) pills.push(`<div class="sheet-pill"><strong>${p.kotly}</strong> kotłów</div>`);
+  const dodaj = (liczba, jedna, kilka, wiele) => {
+    if (liczba) pills.push(`<div class="sheet-pill">${window.ScyzorykUI.plural(liczba, jedna, kilka, wiele)}</div>`);
+  };
+  dodaj(p.pompyPowietrzne, 'pompa powietrzna', 'pompy powietrzne', 'pomp powietrznych');
+  dodaj(p.pompyGrunt, 'pompa gruntowa', 'pompy gruntowe', 'pomp gruntowych');
+  dodaj(p.pompyNieznane, 'pompa o nierozpoznanym rodzaju', 'pompy o nierozpoznanym rodzaju', 'pomp o nierozpoznanym rodzaju');
+  dodaj(p.kolektory, 'zestaw solarny', 'zestawy solarne', 'zestawów solarnych');
+  dodaj(p.kotly, 'kocioł', 'kotły', 'kotłów');
   box.innerHTML = pills.length ? pills.join('') : '<div class="sheet-pill">Nie rozpoznano żadnego arkusza Pompy/Solary/Kotły w tym pliku.</div>';
   box.classList.remove('hidden');
 }
@@ -343,9 +346,11 @@ function fileField(id, label, help) {
 function dokSeryjneZrodloPola(sufiks, excelFieldId, templatesFieldId) {
   const radioName = `dokSeryjneZrodlo_${sufiks}`;
   return `
-    <label><input type="radio" name="${radioName}" value="glowna" checked data-dok-seryjne-radio="${sufiks}" /> Użyj głównej tabeli adresowej</label>
-    <label><input type="radio" name="${radioName}" value="osobna" data-dok-seryjne-radio="${sufiks}" /> Użyj osobnej tabeli (z folderu wzoru)</label>
-    <div class="hidden" data-dok-seryjne-plik="${sufiks}">${fileField(excelFieldId, 'Tabela Excel dla dokumentów seryjnych', 'Z folderu "wzór" tej gałęzi. Wygenerowane zostaną TYLKO adresy zaznaczone w kroku 1 - dopasowanie po kolumnie ID (musi zawierać LP/ID z głównej tabeli).')}</div>
+    <div class="choice-row u-span-full">
+      <label class="choice"><input type="radio" name="${radioName}" value="glowna" checked data-dok-seryjne-radio="${sufiks}" /> Główna tabela adresowa</label>
+      <label class="choice"><input type="radio" name="${radioName}" value="osobna" data-dok-seryjne-radio="${sufiks}" /> Osobna tabela z folderu wzoru</label>
+    </div>
+    <div class="hidden u-span-full" data-dok-seryjne-plik="${sufiks}">${fileField(excelFieldId, 'Tabela Excel dla dokumentów seryjnych', 'Z folderu "wzór" tej gałęzi. Wygenerowane zostaną TYLKO adresy zaznaczone w kroku 1 - dopasowanie po kolumnie ID (musi zawierać LP/ID z głównej tabeli).')}</div>
     <label>Szablony Word (.docx)
       <input type="file" id="${templatesFieldId}" accept=".docx" multiple required />
       <span class="field-help">Wybierz konkretne szablony z folderu "wzór" - tak samo jak w samych Dokumentach seryjnych, nie cały folder naraz.</span>

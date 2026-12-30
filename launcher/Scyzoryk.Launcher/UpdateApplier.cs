@@ -17,7 +17,7 @@ public interface IUpdateApplier
     /// wynik do last-result.json - dokladnie ten sam kontrakt plikowy z Node
     /// (lib/updateService.js), niezmieniony wzgledem wersji PowerShell.
     /// </summary>
-    Task<int> ApplyAsync(string installerPath, string expectedVersion, string? parentPid = null, string? residentTrayPid = null);
+    Task<int> ApplyAsync(string installerPath, string expectedVersion, string? parentPid = null, string? residentTrayPid = null, bool openPanel = false);
 }
 
 public sealed class UpdateApplier : IUpdateApplier
@@ -50,7 +50,7 @@ public sealed class UpdateApplier : IUpdateApplier
         _installRetryDelay = installRetryDelay ?? TimeSpan.FromSeconds(2);
     }
 
-    public async Task<int> ApplyAsync(string installerPath, string expectedVersion, string? parentPid = null, string? residentTrayPid = null)
+    public async Task<int> ApplyAsync(string installerPath, string expectedVersion, string? parentPid = null, string? residentTrayPid = null, bool openPanel = false)
     {
         var logsDir = Path.Combine(_paths.UpdateRoot, "logs");
         Directory.CreateDirectory(logsDir);
@@ -195,10 +195,26 @@ public sealed class UpdateApplier : IUpdateApplier
             CleanupSwappedOutExe(swappedOutExePath, ok);
 
             WriteLastResult(ok, expectedVersion, exitCode, message);
+            RestartLauncher(openPanel);
             WriteLog("=== Koniec aktualizacji ===");
         }
 
         return exitCode;
+    }
+
+    /// <summary>Serwer juz dziala (StartServer wyzej), ale ikona w zasobniku zostala
+    /// zamknieta przed instalacja i do nastepnego recznego startu nie bylo ani jej, ani
+    /// otwartego panelu - po aktualizacji wygladalo to, jakby Scyzoryk zniknal.
+    /// Uruchamiamy wiec zainstalowany Scyzoryk.exe: "--autostart" przywraca sama ikone,
+    /// bez argumentow otwiera dodatkowo panel. Znacznik pending-update.json jest juz
+    /// skasowany, wiec to nie moze zapetlic instalacji.</summary>
+    private void RestartLauncher(bool openPanel)
+    {
+        if (!File.Exists(_paths.ScyzorykExePath)) return;
+        var spawn = _processManager.StartDetached(_paths.ScyzorykExePath, openPanel ? Array.Empty<string>() : new[] { "--autostart" });
+        WriteLog(spawn.Success
+            ? $"Przywrocono ikone w zasobniku{(openPanel ? " i otwarto panel" : string.Empty)}."
+            : $"Nie udalo sie przywrocic ikony w zasobniku: {spawn.ErrorMessage}");
     }
 
     /// <summary>Odpowiednik Test-PrintingActive w dawnym run-update.ps1 - ten sam plik

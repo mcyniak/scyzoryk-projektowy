@@ -172,8 +172,8 @@ const $ = s => document.querySelector(s);
     });
 
     const drop = $('#drop');
-    ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.style.background='#fff1f2'; }));
-    ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.style.background='#fff8f8'; }));
+    ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-dragover'); }));
+    ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('is-dragover'); }));
     drop.addEventListener('drop', e => {
       addFiles(e.dataTransfer.files);
     });
@@ -371,6 +371,55 @@ const $ = s => document.querySelector(s);
     const wmFolderYearNumInput = $('#wmFolderYearNum');
     const wmFolderPrefixInput = $('#wmFolderPrefix');
     const wmScanBtn = $('#wmScanBtn');
+
+    // Wybor folderu w stronie ("Przeglądaj...") - ten sam mechanizm co w
+    // pozostalych narzedziach (patrz lib/folderBrowse.js).
+    const folderModal = $('#folderBrowseModal');
+    const folderList = $('#folderBrowseList');
+    const folderCurrent = $('#folderBrowseCurrentPath');
+    const folderSelectBtn = $('#folderBrowseSelect');
+    let browsePath = null;
+    function closeFolderBrowser() {
+      folderModal.classList.remove('open');
+      folderModal.setAttribute('aria-hidden', 'true');
+      $('#browseFolderBtn').focus();
+    }
+    async function loadFolders(target) {
+      folderList.innerHTML = '<div class="folder-row">Wczytuję...</div>';
+      try {
+        const res = await fetch(target ? `/api/browse-folder?path=${encodeURIComponent(target)}` : '/api/browse-folder');
+        const data = await res.json().catch(() => ({}));
+        if (!data.ok) throw new Error(data.message || 'Nie udało się wczytać folderów.');
+        browsePath = data.path;
+        folderSelectBtn.disabled = !browsePath;
+        folderCurrent.textContent = data.path || 'Wybierz dysk';
+        const up = data.path === null ? '' : `<div class="folder-row clickable up-nav" data-path="${escapeHtml(data.parent || '')}">${data.parent === null ? 'Lista dysków' : '..'}</div>`;
+        folderList.innerHTML = up + (data.entries.map(entry => `<div class="folder-row clickable" data-path="${escapeHtml(entry.path)}">${escapeHtml(entry.name)}</div>`).join('') || '<div class="folder-row">Brak podfolderów.</div>');
+      } catch (err) {
+        // Np. literowka w recznie wpisanej sciezce - lista dyskow pozwala zaczac od nowa.
+        browsePath = null;
+        folderSelectBtn.disabled = true;
+        folderCurrent.textContent = '';
+        folderList.innerHTML = `<div class="folder-row">${escapeHtml(friendlyErrorMessage(err))}</div><div class="folder-row clickable up-nav" data-path="">Lista dysków</div>`;
+      }
+    }
+    $('#browseFolderBtn').addEventListener('click', () => {
+      folderModal.classList.add('open');
+      folderModal.setAttribute('aria-hidden', 'false');
+      loadFolders(wmFolderPathInput.value.trim());
+    });
+    $('#folderBrowseClose').addEventListener('click', closeFolderBrowser);
+    folderModal.addEventListener('click', e => { if (e.target === folderModal) closeFolderBrowser(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && folderModal.classList.contains('open')) closeFolderBrowser(); });
+    folderList.addEventListener('click', e => {
+      const row = e.target.closest('[data-path]');
+      if (row) loadFolders(row.dataset.path);
+    });
+    folderSelectBtn.addEventListener('click', () => {
+      if (!browsePath) return;
+      wmFolderPathInput.value = browsePath;
+      closeFolderBrowser();
+    });
     const wmScanStatus = $('#wmScanStatus');
     const wmResultsCard = $('#wmResultsCard');
     const wmResultsHint = $('#wmResultsHint');

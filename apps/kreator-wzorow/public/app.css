@@ -1,12 +1,14 @@
 /* Kreator wzorów seryjnych - style specyficzne dla tego modułu (reszta: /shared/*.css) */
 
-.step-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--brand-500); color: #fff; font-size: 12px; font-weight: 800; margin-right: var(--space-2); }
 
 form > label, form > .split > label { display: block; font-weight: 700; font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: var(--space-4); }
 form > label > input, form > label > select { margin-top: 6px; }
-.field-help, .hint { display: block; color: var(--text-tertiary); font-size: 12px; font-weight: 600; margin-top: 7px; line-height: 1.35; }
+.hint { margin-top: 6px; }
+#uploadForm .split, #afterUpload .split { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .label { display: block; font-weight: 700; font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 6px; }
 
+#candidateConfigPanel .check { display: flex; align-items: center; gap: 8px; }
+#configTypeBody .check { margin-top: var(--space-3); }
 .step-status { margin-top: var(--space-3); font-weight: 700; font-size: var(--text-sm); }
 .step-status:empty { display: none; }
 .step-status.ok { color: var(--success-600); }
@@ -17,7 +19,7 @@ form > label > input, form > label > select { margin-top: 6px; }
 #autoConfigStatus:empty { display: none; }
 
 /* Pasek kroków (klikalne ukończone/aktywne kroki) */
-.kreator-stepper { position: sticky; top: 60px; z-index: 30; background: var(--bg-page); margin-bottom: var(--space-4); }
+.kreator-stepper { position: sticky; top: 56px; z-index: 30; background: var(--bg-page); margin-bottom: var(--space-4); }
 [data-step-panel] { scroll-margin-top: 130px; }
 
 /* Ukończone kroki 1-2 zwinięte do jednej linii (mniej przewijania w kroku 3/4) */
@@ -88,7 +90,7 @@ form > label > input, form > label > select { margin-top: 6px; }
 .config-type-btn strong { font-size: var(--text-sm); }
 .config-type-btn span { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
 .config-type-btn.active { border-color: var(--brand-500); background: var(--brand-50, var(--bg-surface-muted)); }
-.config-type-btn.active strong { color: var(--brand-600, var(--brand-500)); }
+.config-type-btn.active strong { color: var(--brand-text); }
 .config-actions { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); padding: var(--space-3) 0 var(--space-1); border-top: 1px solid var(--border-default); position: sticky; bottom: calc(-1 * var(--space-4)); background: var(--bg-surface); }
 .config-autonext { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .config-actions #closeConfigBtn { margin-left: auto; }

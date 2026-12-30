@@ -416,6 +416,10 @@ jobs:
               "$env:FINGERPRINT_PATH" `
               --clobber
           } else {
+            # Opis widzi kazdy uzytkownik w oknie aktualizacji panelu. Automatyczne
+            # notatki GitHuba to u nas samo "Full Changelog: <link>".
+            $notesFile = "docs/zmiany/$env:RELEASE_VERSION.md"
+            $notesArgs = if (Test-Path $notesFile) { @('--notes-file', $notesFile) } else { @('--generate-notes') }
             gh release create "$env:RELEASE_TAG" `
               "$env:FULL_INSTALLER_PATH" `
               "$env:FULL_SHA_PATH" `
@@ -423,7 +427,7 @@ jobs:
               "$env:UPDATE_SHA_PATH" `
               "$env:FINGERPRINT_PATH" `
               --title "Scyzoryk $env:RELEASE_VERSION" `
-              --generate-notes
+              @notesArgs
           }
 
           if ($LASTEXITCODE -ne 0) {

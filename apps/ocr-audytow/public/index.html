@@ -44,17 +44,17 @@
     <section class="panel" id="ocrLockedPanel" hidden>
       <div class="panel-header">
         <div>
-          <h2 class="panel-title" id="ocrLockedTitle">🔒 Rozpoznawanie tekstu nie jest jeszcze skonfigurowane</h2>
+          <h2 class="panel-title" id="ocrLockedTitle">Rozpoznawanie tekstu nie jest jeszcze skonfigurowane</h2>
             <p class="panel-desc">Wpisz klucz API raz - zostaje na tym komputerze (szczegóły w Pomocy).</p>
         </div>
       </div>
       <form id="ocrUnlockForm">
         <div class="option-field">
           <span class="option-label">Dostawca</span>
-          <div class="provider-row">
-            <label class="provider-option"><input type="radio" name="ocrProvider" value="gemini" id="ocrProviderGemini" checked> Google Gemini</label>
-            <label class="provider-option"><input type="radio" name="ocrProvider" value="openai" id="ocrProviderOpenai"> OpenAI</label>
-            <label class="provider-option"><input type="radio" name="ocrProvider" value="manual" id="ocrProviderManual"> Ręcznie (bez AI)</label>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="ocrProvider" value="gemini" id="ocrProviderGemini" checked> Google Gemini</label>
+            <label class="choice"><input type="radio" name="ocrProvider" value="openai" id="ocrProviderOpenai"> OpenAI</label>
+            <label class="choice"><input type="radio" name="ocrProvider" value="manual" id="ocrProviderManual"> Ręcznie (bez AI)</label>
           </div>
         </div>
         <div class="option-field u-mt-3" id="ocrApiKeyField">
@@ -70,28 +70,24 @@
       </form>
     </section>
 
-    <section class="hero" id="ocrHeroSection">
-      <div class="panel hero-main">
-        <div class="kicker">Rozpoznawanie tekstu</div>
-        <h1>OCR skanów audytów</h1>
-        <p class="lead">Wgraj zeskanowane PDF-y audytów. Program rozpozna tekst i pismo odręczne (Google Gemini) i sam uzupełni tabelkę danych - Ty sprawdzasz tylko pola oznaczone jako niepewne, resztę odbierasz gotową.</p>
+    <section class="tool-intro" id="ocrHeroSection">
+      <div>
+        <h1>Odczytaj skany audytów</h1>
+        <p class="lead">Program rozpozna tekst i pismo odręczne. Ty sprawdzasz tylko pola oznaczone jako niepewne.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak to działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Program czyta cały dokument na raz, wraz z pismem odręcznym i zaznaczonymi checkboxami.</div>
-          <div class="pill">Pola, których program nie jest pewien, dostają wyraźne oznaczenie do ręcznego sprawdzenia.</div>
-          <div class="pill">Jeśli w jednym pliku jest kilka adresów, przed dalszą pracą zobaczysz miniatury stron i sam potwierdzisz podział.</div>
-          <div class="pill">Oryginalny wygląd skanu (w tym odręczne notatki) nigdy się nie zmienia.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wskaż tabelę</li>
+        <li>Dodaj skany</li>
+        <li>Sprawdź podział i dane</li>
+        <li>Pobierz pliki</li>
+      </ol>
     </section>
 
     <section class="panel" id="tablePanel">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title"><span class="step-num">1</span>Masz już tabelkę adresową? (opcjonalnie)</h2>
-            <p class="panel-desc">Masz tabelę z adresami/LP? Wskaż ją - program uzupełni tylko puste komórki (szczegóły w Pomocy).</p>
+          <h2 class="panel-title"><span class="step-num">1</span>Masz już tabelę adresową?</h2>
+            <p class="panel-desc">Wskaż ją, a program uzupełni w niej tylko puste komórki. Bez tabeli też można pracować.</p>
         </div>
       </div>
       <div class="option-field">
@@ -103,15 +99,15 @@
         </select>
       </div>
       <div class="option-field u-mt-4">
-        <span class="option-label">Ścieżka do Twojej tabelki Excela (.xlsx)</span>
+        <label class="label" for="tableExcelPathInput">Ścieżka do tabeli Excel (.xlsx)</label>
         <div class="path-row">
-          <input type="text" id="tableExcelPathInput" placeholder="G:\Dyski współdzielone\...\Biała tabela adresowa.xlsx">
+          <input type="text" id="tableExcelPathInput" data-path-kind="file" placeholder="G:\Dyski współdzielone\...\Biała tabela adresowa.xlsx">
           <button type="button" class="btn btn-secondary" id="browseTableFileBtn">Przeglądaj...</button>
         </div>
       </div>
       <div class="hero-actions">
         <button type="button" id="inspectTableBtn" class="btn btn-primary">Sprawdź tabelę</button>
-        <button type="button" id="skipTableBtn" class="btn btn-secondary">Pomiń - nie mam gotowej tabeli</button>
+        <button type="button" id="skipTableBtn" class="btn btn-secondary">Nie mam tabeli, pomiń</button>
       </div>
       <div id="tableError"></div>
       <div id="tableChecklistWrap" hidden>
@@ -135,11 +131,9 @@
       <form id="form">
         <div class="dropzone" id="dropZone">
           <svg class="icon icon-lg"><use href="/shared/icons.svg#i-upload-cloud"/></svg>
-          <strong>Przeciągnij pliki PDF tutaj</strong>
-          <span class="dz-hint">albo</span>
-          <div class="u-mt-3">
-            <input id="files" name="files" type="file" accept=".pdf" multiple>
-          </div>
+          <strong>Przeciągnij pliki PDF albo kliknij</strong>
+          <span class="dz-hint">Możesz dodać kilka naraz</span>
+          <input id="files" name="files" type="file" accept=".pdf" multiple aria-label="Dodaj pliki PDF">
         </div>
 
         <div class="file-list" id="fileList" hidden></div>
@@ -195,7 +189,7 @@
         <p class="hint" id="familyChosenNote"></p>
         <div class="option-field u-mt-4" id="excelPathField">
           <span class="option-label" id="excelPathLabel">Ścieżka do tabelki Excela (.xlsx) - stworzy NOWY plik z wierszami wszystkich przetworzonych adresów (nadpisze, jeśli coś już tam jest)</span>
-          <input type="text" id="excelPathInput" placeholder="G:\Dyski współdzielone\...\tabela-audytow.xlsx">
+          <input type="text" id="excelPathInput" data-path-history data-path-kind="file" placeholder="G:\Dyski współdzielone\...\tabela-audytow.xlsx">
         </div>
             <p class="hint" id="excelStepHint">Opcjonalne - bez tego dostaniesz tylko gotowe PDF-y (szczegóły w Pomocy).</p>
         <div class="hero-actions">

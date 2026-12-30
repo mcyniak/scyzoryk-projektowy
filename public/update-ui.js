@@ -4,15 +4,10 @@
 // Zero inline JS/HTML z zewnatrz: opis wydania jest wstawiany WYLACZNIE przez
 // textContent, nigdy innerHTML.
 //
-// Cold-start apply (patrz plan "Aktualizacja przy zimnym starcie"): klikniecie
-// "Zainstaluj" juz NIGDY nie zabija/restartuje serwera na zywo - pobiera i
-// weryfikuje instalator, po czym backend wchodzi w trwaly stan
-// "ready-for-restart". Rzeczywista podmiana plikow dzieje sie dopiero przy
-// NASTEPNYM zimnym starcie Scyzoryka (uzytkownik recznie zamyka przez ikone w
-// zasobniku i otwiera ponownie). Dzieki temu ten plik nigdy nie musi juz
-// "czekac az polaczenie padnie" ani sprawdzac dzialajacej wersji po
-// restarcie - caly ten dawny mechanizm (trackProgressUntilServerStops/
-// waitForRestart) znika razem z zywym restartem.
+// Dwa kroki: "Pobierz aktualizację" (w tle, nic nie przerywa) i "Zainstaluj
+// teraz" (backend: updateService.applyNow - odmawia, gdy ktores narzedzie
+// pracuje). Kto nie kliknie "Zainstaluj teraz", dostanie aktualizacje przy
+// nastepnym uruchomieniu Scyzoryka.
 (function () {
   const STATUS_POLL_MS = 60000;
   const PROGRESS_POLL_MS = 1000;
@@ -79,7 +74,7 @@
   function renderButtonFromStatus(status) {
     if (installStarted) return; // przycisk pozostaje zgodny z modalem podczas trwajacego pobierania
     if (status.state === 'ready-for-restart') {
-      btnLabel.textContent = 'Aktualizacja gotowa – uruchom ponownie';
+      btnLabel.textContent = 'Zainstaluj aktualizację';
       show(btn);
     } else if (status.state === 'downloading' || status.state === 'ready') {
       // Po odswiezeniu panelu w trakcie pobierania przycisk znikal - teraz
@@ -100,7 +95,31 @@
     publishedAtEl.textContent = fmtDate(status.publishedAt);
     // textContent, nigdy innerHTML - opis wydania z GitHub Release jest
     // traktowany jako zwykly, niesprawdzony tekst.
-    notesEl.textContent = status.releaseNotes && status.releaseNotes.trim() ? status.releaseNotes : '(brak opisu zmian)';
+    notesEl.textContent = readableNotes(status.releaseNotes);
+  }
+
+  // Opisy generowane automatycznie przez GitHuba to samo "Full Changelog: <link>" -
+  // dla uzytkownika bezwartosciowe. Reszta: proste usuniecie znacznikow Markdown.
+  function readableNotes(notes) {
+    const text = String(notes || '')
+      .split(/\r?\n/)
+      .filter(line => !/Full Changelog/i.test(line))
+      .map(line => line.replace(/^#{1,6}\s*/, '').replace(/^\s*[*-]\s+/, '• ').replace(/\*\*(.+?)\*\*/g, '$1').replace(/`(.+?)`/g, '$1'))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return text || 'Poprawki i usprawnienia.';
+  }
+
+  function fmtMb(bytes) {
+    return `${Math.round((Number(bytes) || 0) / 1024 / 1024)} MB`;
+  }
+
+  function setInstallButton(label, action) {
+    installBtn.textContent = label;
+    installBtn.dataset.action = action;
+    installBtn.disabled = false;
+    installBtn.removeAttribute('aria-disabled');
   }
 
   function setProgress(message, percent) {
@@ -141,27 +160,70 @@
 
   function resetInstallControls() {
     installStarted = false;
-    installBtn.disabled = false;
-    installBtn.removeAttribute('aria-disabled');
+    setInstallButton('Pobierz aktualizację', 'download');
     laterBtn.disabled = false;
     closeBtn.disabled = false;
   }
 
-  // Trwaly stan sukcesu: instalator jest juz na dysku i zweryfikowany (SHA-256),
-  // ale zostanie zastosowany dopiero przy nastepnym zimnym starcie Scyzoryka
-  // (LauncherApp.ApplyPendingUpdateIfAnyAsync) - "Zainstaluj" jest juz
-  // bezcelowe (kolejne pobranie tego samego wydania), wiec zostaje trwale
-  // wylaczone, ale modal da sie normalnie zamknac/otworzyc.
+  // Instalator jest na dysku i zweryfikowany (SHA-256).
   function showReadyForRestartMessage() {
-    installBtn.disabled = true;
-    installBtn.setAttribute('aria-disabled', 'true');
+    setInstallButton('Zainstaluj teraz', 'apply');
     laterBtn.disabled = false;
     closeBtn.disabled = false;
     hide(errorBox);
     setProgress(
-      'Aktualizacja pobrana i zweryfikowana. Zamknij Scyzoryka (ikona w zasobniku → „Zamknij Scyzoryka”) i uruchom go ponownie, aby ją zastosować.',
+      'Aktualizacja jest pobrana. Możesz zainstalować ją teraz (Scyzoryk uruchomi się ponownie) albo zrobi to sama przy następnym uruchomieniu.',
       PHASE_DONE
     );
+  }
+
+  // Panel znika na czas instalacji i wraca juz w nowej wersji. Czekamy na
+  // odpowiedz /api/health po przerwie albo od razu z nowa wersja, a potem
+  // odswiezamy strone - nieudana probe opisze okno z zapisanego wyniku.
+  async function applyDownloadedUpdate() {
+    installBtn.disabled = true;
+    installBtn.setAttribute('aria-disabled', 'true');
+    hide(errorBox);
+    setProgress('Sprawdzam, czy żadne narzędzie nie pracuje…', PHASE_DONE);
+    let data;
+    try {
+      const res = await fetch('/api/update/apply', { method: 'POST', headers: HEADERS });
+      data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.message || 'Nie udało się rozpocząć instalacji.');
+    } catch (err) {
+      const status = await refreshFromStatus();
+      if (status && status.state !== 'ready-for-restart') { hide(progressBox); resetInstallControls(); } else showReadyForRestartMessage();
+      showError(friendlyUpdateError(err.message));
+      return;
+    }
+    installStarted = true;
+    laterBtn.disabled = true;
+    closeBtn.disabled = true;
+    setProgress('Instaluję aktualizację. Panel wróci sam, zwykle po minucie (pełna aktualizacja trwa do kilku minut).', PHASE_DONE);
+    progressPercent.textContent = '';
+    progressBox.querySelector('.progress').classList.add('is-indeterminate');
+    const deadline = Date.now() + 20 * 60000;
+    let wentDown = false;
+    while (Date.now() < deadline) {
+      await sleep(2000);
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        const health = await res.json();
+        if (wentDown || health.version === data.expectedVersion) { window.location.reload(); return; }
+        const status = await fetchStatus();
+        if (status.state === 'error') {
+          progressBox.querySelector('.progress').classList.remove('is-indeterminate');
+          hide(progressBox);
+          resetInstallControls();
+          showError(friendlyUpdateError(status.error));
+          return;
+        }
+      } catch (_) {
+        wentDown = true;
+      }
+    }
+    showError('Instalacja trwa wyjątkowo długo. Uruchom Scyzoryka skrótem z pulpitu.');
+    closeBtn.disabled = false;
   }
 
   async function refreshFromStatus() {
@@ -220,8 +282,10 @@
           status = await refreshFromStatus();
           if (status && status.lastCheckedAt !== previousCheckedAt) break;
         }
-        if (status && status.available) showCheckToast(`Dostępna nowa wersja ${status.latestVersion} - kliknij przycisk aktualizacji.`);
-        else if (status && status.error && status.lastCheckedAt === previousCheckedAt) showCheckToast(friendlyUpdateError(status.error));
+        // Najpierw blad: bez internetu lastCheckedAt i tak sie zmienia, wiec panel
+        // twierdzil "Masz najnowszą wersję", choc niczego nie sprawdzil.
+        if (status && status.error) showCheckToast(friendlyUpdateError(status.error));
+        else if (status && status.available) showCheckToast(`Dostępna nowa wersja ${status.latestVersion}.`);
         else if (status) showCheckToast(`Masz najnowszą wersję${status.currentVersion ? ` (v${status.currentVersion})` : ''}.`);
       } catch (_) {
         showCheckToast('Nie udało się sprawdzić aktualizacji - brak połączenia z internetem?');
@@ -234,8 +298,11 @@
 
   function friendlyUpdateError(message) {
     const text = String(message || '');
-    if (/ENOTFOUND|EAI_AGAIN|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|network|socket/i.test(text)) return 'Brak połączenia z serwerem aktualizacji - sprawdź internet i spróbuj później.';
+    if (/ENOTFOUND|EAI_AGAIN|fetch failed|limit czasu|przerwane w trakcie|ECONNRESET|ECONNREFUSED|ETIMEDOUT|network|socket/i.test(text)) return 'Brak połączenia z serwerem aktualizacji - sprawdź internet i spróbuj później.';
     if (/rate limit|403/i.test(text)) return 'Serwer aktualizacji chwilowo odmawia - spróbuj za godzinę.';
+    if (/miejsca na dysku/i.test(text)) return text.replace('Za malo', 'Za mało');
+    if (/drukowanie/i.test(text) && /odlozona|rozpoczelo/i.test(text)) return 'Instalacja odłożona, bo trwa drukowanie. Spróbuj ponownie, gdy się skończy.';
+    if (/poprzednia proba/i.test(text)) return 'Poprzednia próba aktualizacji się nie powiodła. Spróbuj ponownie.';
     if (/sha|checksum|suma kontrolna/i.test(text)) return 'Pobrany plik aktualizacji jest uszkodzony - spróbuj pobrać ponownie.';
     return text || 'Aktualizacja nie powiodła się.';
   }
@@ -246,7 +313,6 @@
       toast = document.createElement('span');
       toast.id = 'updateCheckToast';
       toast.setAttribute('role', 'status');
-      toast.style.cssText = 'margin-left:8px;font-size:12.5px;font-weight:600;color:var(--text-secondary)';
       checkBtn.insertAdjacentElement('afterend', toast);
     }
     toast.textContent = text;
@@ -275,8 +341,11 @@
   // nie ma tu padac - Node nie jest restartowany w tym kroku - wiec chwilowy
   // blad sieci (fetch) jest tolerowany i po prostu probujemy ponownie przy
   // kolejnym tyknieciu, zamiast interpretowac go jako "serwer sie zamyka".
+  // Bez limitu czasu: do 2026-12-30 po 5 minutach pojawial sie blad "trwa zbyt
+  // dlugo", choc 700 MB na zwyklym laczu pobiera sie dluzej i backend dalej
+  // spokojnie pobieral. O prawdziwym zerwaniu polaczenia mowi stan "error".
   async function pollUntilReadyOrError(expectedVersion) {
-    for (let i = 0; i < 300; i++) {
+    for (;;) {
       await sleep(PROGRESS_POLL_MS);
       let status;
       try {
@@ -288,7 +357,8 @@
       renderButtonFromStatus(status);
       if (status.state === 'downloading') {
         const downloadPercent = status.percent == null ? 0 : status.percent;
-        setProgress(`Pobieranie aktualizacji… ${downloadPercent}%`, Math.round((downloadPercent / 100) * PHASE_DOWNLOAD_MAX));
+        const size = status.totalBytes ? ` ${fmtMb(status.downloadedBytes)} z ${fmtMb(status.totalBytes)}` : '';
+        setProgress(`Pobieram aktualizację…${size}. Możesz w tym czasie normalnie pracować.`, Math.round((downloadPercent / 100) * PHASE_DOWNLOAD_MAX));
       } else if (status.state === 'ready') {
         setProgress('Sprawdzanie pobranego pliku…', PHASE_VERIFYING);
       } else if (status.state === 'ready-for-restart') {
@@ -307,13 +377,11 @@
         return;
       }
     }
-    showError('Pobieranie aktualizacji trwa zbyt długo. Sprawdź połączenie i spróbuj ponownie.');
-    resetInstallControls();
   }
 
   installBtn.addEventListener('click', async () => {
     if (installStarted) return; // odpytywanie juz trwa
-    if (lastStatus && lastStatus.state === 'ready-for-restart') return; // juz pobrano - nic do zrobienia
+    if (installBtn.dataset.action === 'apply') { applyDownloadedUpdate(); return; }
     installStarted = true;
     installBtn.disabled = true;
     installBtn.setAttribute('aria-disabled', 'true');

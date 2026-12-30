@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-table"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-heat"/></svg>
           <strong>Dobory myEcodan</strong>
         </div>
       </div>
@@ -36,62 +36,54 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Generator raportów</div>
-        <h1>Wygeneruj raporty PDF dla inwestycji</h1>
-        <p class="lead">Wczytaj Excel, wybierz adresy i pobierz gotowe raporty PDF.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Wygeneruj raporty myEcodan dla inwestycji</h1>
+        <p class="lead">Dane z Excela trafią do kalkulatora automatycznie, bez przepisywania.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Wczytaj Excel.</div>
-          <div class="pill">Wybierz adresy.</div>
-          <div class="pill">Pobierz raporty PDF.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wczytaj Excel</li>
+        <li>Wybierz adresy</li>
+        <li>Pobierz raporty</li>
+      </ol>
     </section>
 
     <section class="panel" id="batchPanel">
       <div class="panel-header">
         <div>
           <h2 class="panel-title"><span class="step-num">1</span>Dane do generowania</h2>
-          <p class="panel-desc">Wybierz plik inwestycji i rozpocznij generowanie.</p>
+          <p class="panel-desc">Najpierw sprawdź adresy z pliku, potem wybierzesz, dla których powstaną raporty.</p>
         </div>
       </div>
       <form id="batchForm">
         <div class="grid">
           <label>Plik Excel inwestycji
             <input type="file" name="excel" id="excelFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required />
-            <span class="field-help">Wybierz plik .xlsx z inwestycją, potem kliknij "Sprawdź adresy".</span>
           </label>
-          <div class="u-self-end">
-            <button type="button" class="secondary" id="checkAddresses">Sprawdź adresy</button>
-          </div>
-          <label>Nazwa inwestycji
+          <label>Lokalizacja / kod pocztowy
+            <input name="location" id="location" value="" placeholder="np. 62-561 Ślesin" />
+            <span class="field-help">Potrzebna, gdy arkusz nie ma własnej kolumny z lokalizacją.</span>
+          </label>
+          <label>Nazwa inwestycji <span class="optional">(opcjonalnie)</span>
             <input name="investmentName" id="investmentName" placeholder="np. Ślesin 2026" />
+          </label>
+          <label>Folder zapisu PDF <span class="optional">(opcjonalnie)</span>
+            <div class="path-row">
+              <input name="outputPath" id="outputPath" value="" placeholder="Puste = folder Scyzoryka, wyniki jako ZIP" />
+              <button type="button" class="secondary" id="browseOutputFolder">Przeglądaj...</button>
+            </div>
           </label>
           <input name="concurrency" id="concurrency" type="hidden" value="1" />
         </div>
 
-        <div class="grid two">
-          <label>Folder zapisu PDF
-            <div class="path-row">
-              <input name="outputPath" id="outputPath" value="" placeholder="Wybierz folder albo zostaw puste dla folderu Scyzoryka" />
-              <button type="button" class="secondary" id="browseOutputFolder">Przeglądaj...</button>
-            </div>
-            <span class="field-help">Gotowe raporty PDF zapiszą się bezpośrednio w tym folderze. Opcja „Pomiń już gotowe raporty” sprawdzi właśnie tę lokalizację.</span>
-          </label>
-          <label>Lokalizacja / kod pocztowy
-            <input name="location" id="location" value="" placeholder="np. 62-561 Ślesin" />
-            <span class="field-help">Wymagane dla wierszy bez własnej kolumny lokalizacji w Excelu — bez tego takie adresy zostaną pominięte.</span>
-          </label>
-        </div>
-
         <label class="checkbox-line">
           <input type="checkbox" name="skipExisting" checked />
-          Pomiń już gotowe raporty
+          Pomiń raporty, które już są w folderze zapisu
         </label>
+
+        <div class="actions">
+          <button type="button" class="secondary" id="checkAddresses">Sprawdź adresy</button>
+        </div>
 
         <input type="hidden" name="selectedRows" id="selectedRowsInput" value="[]" />
 
@@ -104,7 +96,6 @@
           </div>
           <div class="selector-tools">
             <input id="addressSearch" type="search" placeholder="Szukaj adresu, osoby albo wiersza..." />
-            <button type="button" class="secondary" id="reloadPreview">Odśwież listę</button>
           </div>
           <p class="selector-summary" id="selectedSummary">Zaznaczono: 0</p>
           <div class="address-table-wrap">
@@ -117,7 +108,6 @@
 
         <div class="actions">
           <button type="submit" id="startBatch">Start generowania PDF</button>
-          <span class="field-help">Przed startem kliknij „Sprawdź adresy” i zaznacz adresy do wygenerowania.</span>
         </div>
         <p id="startNotice" class="panel notice hidden" role="alert"></p>
       </form>

@@ -1140,8 +1140,8 @@
     }
     ocrUnlockCancelBtn.hidden = !locked || !ocrIsConfigured;
     ocrLockedTitle.textContent = ocrIsConfigured
-      ? '🔑 Zmień klucz API'
-      : '🔒 Rozpoznawanie tekstu nie jest jeszcze skonfigurowane';
+      ? 'Zmień klucz API'
+      : 'Rozpoznawanie tekstu nie jest jeszcze skonfigurowane';
   }
 
   async function checkOcrConfigured() {

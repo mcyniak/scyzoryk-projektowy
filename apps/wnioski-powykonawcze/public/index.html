@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-refresh"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-file-done"/></svg>
           <strong>Wnioski powykonawcze PDF</strong>
         </div>
       </div>
@@ -36,53 +36,53 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Wnioski materiałowe</div>
-        <h1>Wnioski powykonawcze PDF</h1>
-        <p class="lead">Dodaj pliki Word, ustaw datę i pobierz gotowe PDF-y.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Zamień wnioski materiałowe na powykonawcze</h1>
+        <p class="lead">Program zmieni tytuł i datę, usunie część z zatwierdzaniem i zapisze gotowy PDF.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Dodaj pliki Word.</div>
-          <div class="pill">Ustaw wspólną datę.</div>
-          <div class="pill">Pobierz gotowe PDF-y.</div>
-        </div>
-      </aside>
     </section>
 
-    <section class="card" id="modeChooser">
-      <h2>Co robimy?</h2>
-      <p class="hint">Wybierz, czy przerabiasz pojedyncze pliki, czy cały folder WM inwestycji naraz.</p>
-      <div class="actions">
-        <button class="button primary" id="modeManualBtn" type="button">Wgraj pliki ręcznie</button>
-        <button class="button secondary" id="modeFolderBtn" type="button">Cały folder WM (automatycznie)</button>
+    <section class="panel" id="modeChooser">
+      <div class="panel-header"><h2 class="panel-title">Skąd wziąć wnioski?</h2></div>
+      <div class="mode-choice">
+        <button class="mode-card" id="modeManualBtn" type="button">
+          <span class="mode-card-icon"><svg class="icon"><use href="/shared/icons.svg#i-upload-cloud"/></svg></span>
+          <span class="mode-card-title">Wgram pliki Word</span>
+          <span class="mode-card-desc">Wybrane pliki z komputera, wynik pobierasz.</span>
+        </button>
+        <button class="mode-card" id="modeFolderBtn" type="button">
+          <span class="mode-card-icon"><svg class="icon"><use href="/shared/icons.svg#i-folder"/></svg></span>
+          <span class="mode-card-title">Cały folder WM</span>
+          <span class="mode-card-desc">Program sam znajdzie wnioski i zapisze PDF obok oryginałów.</span>
+        </button>
       </div>
     </section>
 
     <div class="grid hidden" id="flowManual">
       <section class="card">
-        <h2>1. Dodaj dokumenty</h2>
+        <h2>Pliki i ustawienia</h2>
         <form id="form">
-          <div class="filebox" id="drop">
-            <strong>Dodaj pliki DOCX</strong>
-            <span>Wybierz pliki Word z komputera.</span>
-            <div class="field"><input id="files" name="files" type="file" accept=".docx" multiple></div>
-            <div class="queue-note">Możesz wejść do innego folderu, wybrać następny plik i poprzednie nie znikną.</div>
+          <div class="dropzone" id="drop">
+            <input id="files" name="files" type="file" accept=".docx" multiple aria-label="Dodaj pliki Word">
+            <svg class="icon icon-lg"><use href="/shared/icons.svg#i-upload-cloud"/></svg>
+            <strong>Przeciągnij pliki Word albo kliknij</strong>
+            <span class="dz-hint">DOCX, możesz dodawać po kolei z różnych folderów</span>
           </div>
 
           <div class="split">
             <div class="field">
-              <label class="label" for="date">Data dokumentacji powykonawczej</label>
-              <label class="check"><input type="radio" name="dateMode" id="dateModeFull" checked> Konkretna data</label>
-              <input class="input" id="date" name="date" type="date">
-              <label class="check"><input type="radio" name="dateMode" id="dateModeMonth"> Tylko miesiąc i rok</label>
-              <div class="split" id="monthYearFields" style="display:none;margin-top:8px">
-                <input class="input" id="monthNum" type="number" inputmode="numeric" min="1" max="12" placeholder="MM">
-                <input class="input" id="yearNum" type="number" inputmode="numeric" min="1900" max="2100" placeholder="RRRR">
+              <span class="label">Data dokumentacji powykonawczej</span>
+              <div class="choice-row">
+                <label class="choice"><input type="radio" name="dateMode" id="dateModeFull" checked> Konkretna data</label>
+                <label class="choice"><input type="radio" name="dateMode" id="dateModeMonth"> Miesiąc i rok</label>
+                <label class="choice"><input type="radio" name="dateMode" id="dateModeNone"> Bez daty</label>
               </div>
-              <label class="check"><input type="radio" name="dateMode" id="dateModeNone"> Bez daty</label>
+              <input class="input" id="date" name="date" type="date" aria-label="Data dokumentacji powykonawczej">
+              <div class="split" id="monthYearFields" style="display:none">
+                <input class="input" id="monthNum" type="number" inputmode="numeric" min="1" max="12" placeholder="MM" aria-label="Miesiąc">
+                <input class="input" id="yearNum" type="number" inputmode="numeric" min="1900" max="2100" placeholder="RRRR" aria-label="Rok">
+              </div>
               <div class="hint" id="dateHint">Ta sama data trafi do wszystkich miejsc w dokumentach.</div>
             </div>
             <div class="field">
@@ -106,37 +106,42 @@
         <div id="result" class="result"></div>
       </section>
 
-      <aside class="card">
-        <h2>Co program zmienia?</h2>
-        <div class="steps">
-          <div class="step"><span class="num">1</span><div><strong>Tytuł dokumentu</strong><p>Zamienia zwykły wniosek o zatwierdzenie na dokumentację powykonawczą.</p></div></div>
-          <div class="step"><span class="num">2</span><div><strong>Data</strong><p>Wstawia ręcznie wybraną datę we wszystkich miejscach dokumentu.</p></div></div>
-          <div class="step"><span class="num">3</span><div><strong>Część końcowa</strong><p>Usuwa sekcję zatwierdzania i zamówienia, a zostawia układ oraz załączniki.</p></div></div>
-          <div class="step"><span class="num">4</span><div><strong>PDF</strong><p>Eksportuje wynik do PDF wbudowanym konwerterem (bez Worda), z zachowaniem formatowania.</p></div></div>
-        </div>
-      </aside>
+      <details class="card explain">
+        <summary>Co program zmienia w dokumencie?</summary>
+        <ol>
+          <li>Tytuł: wniosek o zatwierdzenie staje się dokumentacją powykonawczą.</li>
+          <li>Data: wybrana trafia we wszystkie miejsca dokumentu.</li>
+          <li>Zakończenie: znika część z zatwierdzaniem i zamówieniem, układ i załączniki zostają.</li>
+          <li>Zapis do PDF z zachowaniem formatowania.</li>
+        </ol>
+      </details>
     </div>
 
     <div class="grid hidden" id="flowFolder">
       <section class="card">
-        <h2>1. Folder WM</h2>
+        <h2>Folder i ustawienia</h2>
         <p class="hint">Folder z podfolderami WM - program sam znajdzie plik WM w każdym adresie (szczegóły w Pomocy).</p>
         <div class="field">
           <label class="label" for="wmFolderPath">Ścieżka folderu WM</label>
-          <input class="input" id="wmFolderPath" type="text" placeholder="np. G:\Dyski współdzielone\...\10. Nowe Ostrowy\WM">
+          <div class="path-row">
+            <input class="input" id="wmFolderPath" type="text" placeholder="np. G:\Dyski współdzielone\...\10. Nowe Ostrowy\WM">
+            <button type="button" class="btn btn-secondary" id="browseFolderBtn">Przeglądaj...</button>
+          </div>
         </div>
 
         <div class="split">
           <div class="field">
-            <label class="label" for="wmFolderDate">Data dokumentacji powykonawczej</label>
-            <label class="check"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeFull" checked> Konkretna data</label>
-            <input class="input" id="wmFolderDate" type="date">
-            <label class="check"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeMonth"> Tylko miesiąc i rok</label>
-            <div class="split" id="wmFolderMonthYearFields" style="display:none;margin-top:8px">
-              <input class="input" id="wmFolderMonthNum" type="number" inputmode="numeric" min="1" max="12" placeholder="MM">
-              <input class="input" id="wmFolderYearNum" type="number" inputmode="numeric" min="1900" max="2100" placeholder="RRRR">
+            <span class="label">Data dokumentacji powykonawczej</span>
+            <div class="choice-row">
+              <label class="choice"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeFull" checked> Konkretna data</label>
+              <label class="choice"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeMonth"> Miesiąc i rok</label>
+              <label class="choice"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeNone"> Bez daty</label>
             </div>
-            <label class="check"><input type="radio" name="wmFolderDateMode" id="wmFolderDateModeNone"> Bez daty</label>
+            <input class="input" id="wmFolderDate" type="date" aria-label="Data dokumentacji powykonawczej">
+            <div class="split" id="wmFolderMonthYearFields" style="display:none">
+              <input class="input" id="wmFolderMonthNum" type="number" inputmode="numeric" min="1" max="12" placeholder="MM" aria-label="Miesiąc">
+              <input class="input" id="wmFolderYearNum" type="number" inputmode="numeric" min="1900" max="2100" placeholder="RRRR" aria-label="Rok">
+            </div>
             <div class="hint" id="wmFolderDateHint">Ta sama data trafi do wszystkich miejsc w dokumentach.</div>
           </div>
           <div class="field">
@@ -154,18 +159,18 @@
         <div id="wmScanStatus" class="status" hidden aria-live="polite"></div>
       </section>
 
-      <aside class="card">
-        <h2>Jak działa automatyczny tryb?</h2>
-        <div class="steps">
-          <div class="step"><span class="num">1</span><div><strong>Podaj folder</strong><p>Wklej ścieżkę do folderu z podfolderami WM - jednego na kategorię (np. "Pompa ciepła", "Zbiornik").</p></div></div>
-          <div class="step"><span class="num">2</span><div><strong>Skanowanie</strong><p>Program znajduje w każdym podfolderze plik "WM ..." i sprawdza, czy ma już wersję powykonawczą.</p></div></div>
-          <div class="step"><span class="num">3</span><div><strong>Przerobienie</strong><p>Zaznaczone kategorie przerabia jak zwykle (tytuł, data, usunięcie sekcji zatwierdzania).</p></div></div>
-          <div class="step"><span class="num">4</span><div><strong>Zapis</strong><p>Gotowy PDF trafia od razu do tego samego podfolderu WM, obok oryginału - nic nie trzeba pobierać.</p></div></div>
-        </div>
-      </aside>
+      <details class="card explain">
+        <summary>Jak działa tryb całego folderu?</summary>
+        <ol>
+          <li>Wskazujesz folder z podfolderami WM, po jednym na kategorię (np. „Pompa ciepła”, „Zbiornik”).</li>
+          <li>Program znajduje w każdym plik „WM ...” i sprawdza, czy ma już wersję powykonawczą.</li>
+          <li>Zaznaczone kategorie przerabia tak samo jak pojedyncze pliki.</li>
+          <li>Gotowy PDF zapisuje w tym samym podfolderze, obok oryginału.</li>
+        </ol>
+      </details>
 
       <section class="card u-span-full" id="wmResultsCard" hidden>
-        <h2>2. Znalezione kategorie</h2>
+        <h2>Znalezione kategorie</h2>
         <p class="hint" id="wmResultsHint"></p>
         <div class="list" id="wmToConvertList"></div>
         <div id="wmAlreadyBlock" hidden>
@@ -188,6 +193,22 @@
       </section>
     </div>
   </main>
+
+  <div class="modal-overlay" id="folderBrowseModal" role="dialog" aria-modal="true" aria-labelledby="folderBrowseTitle" aria-hidden="true">
+    <div class="modal-box" role="document">
+      <div class="modal-head">
+        <strong id="folderBrowseTitle">Wybierz folder</strong>
+        <button id="folderBrowseClose" class="btn btn-icon btn-secondary" type="button" aria-label="Zamknij"><svg class="icon"><use href="/shared/icons.svg#i-x"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" id="folderBrowseCurrentPath"></p>
+        <div id="folderBrowseList" class="folder-tree"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" id="folderBrowseSelect">Wybierz ten folder</button>
+      </div>
+    </div>
+  </div>
 
   <script src="inline-1.js"></script>
 </body>

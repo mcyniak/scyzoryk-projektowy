@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-file"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-rename"/></svg>
           <strong>Nazywarka skanów</strong>
         </div>
       </div>
@@ -36,26 +36,30 @@
       </div>
     </header>
 
-    <section class="panel intro-panel">
-      <div class="intro-text">
-        <div class="kicker">Zmiana nazw skanów</div>
-        <h1>Otwórz folder skanów i nadaj nazwy</h1>
-        <p class="lead">Wpisz ścieżkę sieciową swojego folderu skanera, przejrzyj każdy plik i nadaj mu właściwą nazwę na podstawie adresu widocznego na stronie. Zmiana nazwy dzieje się od razu w miejscu, na tym samym udziale.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Nadaj nazwy skanom</h1>
+        <p class="lead">Obejrzyj każdy plik i wpisz właściwą nazwę. Zmiana zapisuje się od razu w folderze skanera.</p>
       </div>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Otwórz folder</li>
+        <li>Obejrzyj plik</li>
+        <li>Wpisz nazwę</li>
+      </ol>
     </section>
 
     <section class="panel" id="openPanel">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">Folder skanów</h2>
-          <p class="panel-desc">Ścieżkę trzeba wpisać za każdym razem od nowa (nie jest zapamiętywana).</p>
+          <p class="panel-desc">Adres sieciowy Twojego folderu na skanerze. Nie jest zapamiętywany.</p>
         </div>
       </div>
       <div class="field-row">
         <label class="option-field u-span-full">
-          <span class="option-label">Ścieżka UNC folderu</span>
+          <span class="option-label">Ścieżka sieciowa folderu</span>
           <div class="path-row">
-            <input id="folderPathInput" type="text" placeholder="\\192.168.99.251\skan\twoj_login" autocomplete="off" />
+            <input id="folderPathInput" type="text" data-no-path-history placeholder="\\192.168.99.251\skan\twoj_login" autocomplete="off" />
             <button type="button" class="btn btn-secondary" id="browseFolderBtn">Przeglądaj...</button>
           </div>
         </label>
@@ -133,7 +137,7 @@
     <div class="modal-box" role="document">
       <div class="modal-head">
         <strong id="folderBrowseTitle">Wybierz folder</strong>
-        <button type="button" class="btn btn-ghost btn-sm" id="folderBrowseClose" aria-label="Zamknij">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="folderBrowseClose" aria-label="Zamknij"><svg class="icon"><use href="/shared/icons.svg#i-x"/></svg></button>
       </div>
       <div class="modal-body">
         <p class="small" id="folderBrowseCurrentPath"></p>

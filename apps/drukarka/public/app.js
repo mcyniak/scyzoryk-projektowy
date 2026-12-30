@@ -77,7 +77,7 @@ function showPdfPreview(url) {
   previewFallback.style.display = "none";
 }
 
-function hidePdfPreview(message = "Wybierz PDF z listy") {
+function hidePdfPreview(message = queue.length ? "Wybierz PDF z listy" : "Tu zobaczysz podgląd pliku z kolejki") {
   currentPdfUrl = "";
   pdfPreview.style.display = "none";
   pdfPreview.src = "";
@@ -129,6 +129,10 @@ function countPrintUnits(copies, copyMode, mergeFiles) {
 
 function updateJobSummary() {
   const options = getPrintOptions();
+  if (!queue.length) {
+    jobSummary.textContent = "Dodaj pliki, żeby zacząć.";
+    return;
+  }
   const sides = options.sideMode === "two-sided" ? "dwustronnie" : "jednostronnie";
   const copiesText = P(options.copies, "kopia", "kopie", "kopii");
   const modeText = options.copyMode === "set"
@@ -139,10 +143,18 @@ function updateJobSummary() {
   jobSummary.textContent = `${copiesText} · ${sides} · ${modeText} · wydruków do wysłania: ${jobCount}`;
 }
 
+// Pusta kolejka = nieaktywne "Drukuj"/"Wyczysc". Wczesniej klikniecie
+// "Drukuj" bez plikow po prostu nic nie robilo, bez slowa wyjasnienia.
+let printingUi = false;
+function updateQueueButtons() {
+  clearBtn.disabled = printingUi || !queue.length;
+  printBtn.disabled = printingUi || !queue.length;
+}
+
 function setPrintingUi(isPrinting) {
   addBtn.disabled = isPrinting;
-  clearBtn.disabled = isPrinting;
-  printBtn.disabled = isPrinting;
+  printingUi = isPrinting;
+  updateQueueButtons();
   dropZone.classList.toggle("disabled", isPrinting);
   fileList.classList.toggle("locked", isPrinting);
   dropZone.setAttribute("aria-disabled", isPrinting ? "true" : "false");
@@ -219,6 +231,7 @@ async function moveQueueItem(from, to) {
 function render() {
   fileList.innerHTML = "";
   dropZone.classList.toggle("has-files", queue.length > 0);
+  updateQueueButtons();
 
   queue.forEach((file, index) => {
     const li = document.createElement("li");
@@ -416,6 +429,9 @@ async function uploadFiles(files) {
   statusText.textContent = `Dodano ${P((data.added || []).length, "plik", "pliki", "plików")}.${rejectedNote}`;
 
   render();
+  // Od razu pokaz pierwszy PDF zamiast pustego, ciemnego pola.
+  const firstPdf = queue.find(x => x.ext === ".pdf");
+  if (!currentPdfUrl && firstPdf) fileList.querySelector(`[data-id="${CSS.escape(String(firstPdf.id))}"]`)?.click();
 }
 
 async function loadQueue() {
@@ -485,6 +501,13 @@ async function pollStatus() {
 
 addBtn.addEventListener("click", () => {
   fileInput.click();
+});
+
+dropZone.addEventListener("click", () => { if (!addBtn.disabled) fileInput.click(); });
+dropZone.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  e.preventDefault();
+  if (!addBtn.disabled) fileInput.click();
 });
 
 fileInput.addEventListener("change", async () => {
@@ -719,7 +742,7 @@ function updatePrintModeUi() {
     const field = input && input.closest(".option-field");
     if (field) field.hidden = saveMode;
   });
-  printBtn.textContent = saveMode ? "Zapisz jako PDF" : "Drukuj";
+  document.getElementById("printBtnLabel").textContent = saveMode ? "Zapisz jako PDF" : "Drukuj";
   updateJobSummary();
 }
 if (printerSelectInput) printerSelectInput.addEventListener("change", updatePrintModeUi);

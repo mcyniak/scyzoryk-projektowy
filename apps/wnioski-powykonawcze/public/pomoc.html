@@ -14,12 +14,12 @@
   <main class="shell">
     <header class="app-header">
       <div class="app-header-left">
-        <a class="app-brand" href="index.html" aria-label="Wroc do narzedzia">
+        <a class="app-brand" href="index.html" aria-label="Wróć do narzędzia">
           <span class="app-brand-mark" aria-hidden="true"><svg class="icon"><use href="/shared/icons.svg#i-logo"/></svg></span>
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-refresh"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-file-done"/></svg>
           <strong>Pomoc - Wnioski powykonawcze PDF</strong>
         </div>
       </div>
@@ -27,51 +27,51 @@
         <button class="btn btn-ghost btn-sm btn-icon" type="button" data-theme-toggle aria-label="Zmień motyw"><svg class="icon"><use href="/shared/icons.svg#i-moon"/></svg></button>
         <a class="btn btn-ghost btn-sm" href="index.html">
           <svg class="icon"><use href="/shared/icons.svg#i-chevron-left"/></svg>
-          Wroc do narzedzia
+          Wróć do narzędzia
         </a>
         <a class="btn btn-ghost btn-sm" href="#" data-main-link>
           <svg class="icon"><use href="/shared/icons.svg#i-chevron-left"/></svg>
-          Panel glowny
+          Panel główny
         </a>
       </div>
     </header>
 
     <div class="help-doc">
-      <p class="help-tagline u-mt-6">Przerabia firmowe wnioski materialowe Word na dokumentacje powykonawcza i zapisuje gotowe PDF-y.</p>
+      <p class="help-tagline u-mt-6">Przerabia firmowe wnioski materiałowe Word na dokumentację powykonawczą i zapisuje gotowe pliki PDF.</p>
       <div class="help-chips"><span class="help-chip">DOCX</span><span class="help-chip">PDF</span><span class="help-chip">bez Worda</span></div>
 
       <div class="help-shot-wrap">
-        <img class="help-shot" data-main-asset="/instrukcja-images/06-wnioski.png" alt="Aktualny ekran Wnioskow powykonawczych" loading="lazy">
-        <p class="help-shot-cap">Aktualny ekran - tryb plikow, tryb folderu WM, data i wyniki konwersji.</p>
+        <img class="help-shot" data-main-asset="/instrukcja-images/06-wnioski.png" alt="Aktualny ekran Wniosków powykonawczych" loading="lazy">
+        <p class="help-shot-cap">Aktualny ekran: wybór między plikami Word a całym folderem WM.</p>
       </div>
 
       <h3>Krok po kroku</h3>
       <ol>
-        <li>Dodaj pliki DOCX recznie albo wskaz folder z wnioskami materialowymi w trybie folderu WM.</li>
-        <li>Ustaw date dokumentacji: pelna date, tylko miesiac i rok, albo "Bez daty" (data zostanie calkowicie usunieta z dokumentu, zostaje sama nazwa miejscowosci).</li>
-        <li>Jesli oprocz PDF-a potrzebujesz tez pliku Word, zaznacz "Dodaj tez wersje Word (DOCX)" - powstanie ten sam dokument w obu formatach.</li>
-        <li>Wybierz kategorie lub pliki, ktore maja zostac przerobione.</li>
-        <li>Kliknij <strong>Utwórz PDF-y</strong> i poczekaj na zakonczenie pracy.</li>
-        <li>Pobierz pojedyncze pliki (PDF, a przy zaznaczonym DOCX takze Word) albo paczke ZIP z wynikami.</li>
+        <li>Wybierz <strong>Wgram pliki Word</strong> albo <strong>Cały folder WM</strong>.</li>
+        <li>Dodaj pliki DOCX lub wskaż folder przyciskiem <strong>Przeglądaj...</strong> i kliknij <strong>Skanuj folder</strong>.</li>
+        <li>Ustaw datę: pełną, sam miesiąc i rok albo „Bez daty” (data zniknie z dokumentu, zostanie sama nazwa miejscowości).</li>
+        <li>Jeśli oprócz PDF-a potrzebujesz pliku Word, zaznacz „Dodaj też wersję Word (DOCX)”.</li>
+        <li>Kliknij <strong>Utwórz PDF-y</strong>, a w trybie folderu <strong>Przerób zaznaczone i zapisz w folderach</strong>.</li>
+        <li>Pobierz pojedyncze pliki albo paczkę ZIP. W trybie folderu wyniki leżą już obok oryginałów.</li>
       </ol>
 
       <div class="help-callout warn">
         <span class="help-callout-label">Bez Worda</span>
-        <p>Dokumenty i PDF-y tworzy wbudowany silnik dokumentow - Microsoft Word nie jest potrzebny i nie jest uruchamiany. Pierwsza konwersja po instalacji trwa dluzej (budowanie indeksu czcionek).</p>
+        <p>Dokumenty i pliki PDF tworzy wbudowany silnik. Microsoft Word nie jest potrzebny i nie jest uruchamiany. Pierwsza konwersja po instalacji trwa dłużej (budowanie indeksu czcionek).</p>
       </div>
 
       <h3>Szczegóły pól i ekranów</h3>
       <dl class="help-fields">
         <div><dt>Folder wniosków materiałowych (WM)</dt><dd>Podaj ścieżkę do folderu z wnioskami materiałowymi (np. folderu inwestycji, który zawiera podfoldery WM). Program sam znajdzie w każdym podfolderze plik WM do przerobienia na dokumentację powykonawczą.</dd></div>
       </dl>
-      <h3>Mozliwe bledy i co zrobic</h3>
+      <h3>Możliwe błędy i co zrobić</h3>
       <dl class="help-errors">
-        <div><dt>"Dodaj przynajmniej jeden plik DOCX."</dt><dd>Wybierz pliki Word albo najpierw przeskanuj folder WM i zaznacz pozycje do przetworzenia.</dd></div>
-        <div><dt>"Plik ... nie jest DOCX" / "nie wyglada jak poprawny DOCX"</dt><dd>Program przyjmuje tylko prawdziwe pliki .docx. Otworz dokument w Wordzie i zapisz go ponownie jako DOCX.</dd></div>
-        <div><dt>"Nie znaleziono folderu: ..."</dt><dd>Sprawdz sciezke do folderu WM. Jesli to dysk sieciowy albo Google Drive, otworz go najpierw w Eksploratorze Windows.</dd></div>
-        <div><dt>"Wybierz przynajmniej jedna kategorie do przerobienia."</dt><dd>Po skanowaniu folderu zaznacz minimum jedna kategorie lub pozycje.</dd></div>
-        <div><dt>"Sesja skanowania folderu wygasla..."</dt><dd>Przeskanuj folder ponownie. Lista plikow jest przechowywana tylko dla aktualnej sesji pracy.</dd></div>
-        <div><dt>Blad silnika dokumentow</dt><dd>Sprawdz, czy plik otwiera sie poprawnie i nie jest zablokowany przez inny program, a potem uruchom generowanie ponownie. Szczegoly bledu sa w logu zadania.</dd></div>
+        <div><dt>„Dodaj przynajmniej jeden plik DOCX.”</dt><dd>Dodaj pliki Word albo przejdź na tryb całego folderu WM.</dd></div>
+        <div><dt>„Plik ... nie jest DOCX” / „nie wygląda jak poprawny DOCX”</dt><dd>Program przyjmuje tylko prawdziwe pliki .docx. Otwórz dokument w Wordzie i zapisz go ponownie jako DOCX.</dd></div>
+        <div><dt>„Nie znaleziono folderu: ...”</dt><dd>Sprawdź ścieżkę do folderu WM. Jeśli to dysk sieciowy albo Google Drive, otwórz go najpierw w Eksploratorze Windows.</dd></div>
+        <div><dt>„Zaznacz przynajmniej jedną kategorię do przerobienia.”</dt><dd>Po skanowaniu folderu zaznacz minimum jedną kategorię.</dd></div>
+        <div><dt>„Sesja skanowania folderu wygasła...”</dt><dd>Przeskanuj folder ponownie. Lista plików jest przechowywana tylko dla aktualnej sesji pracy.</dd></div>
+        <div><dt>Błąd silnika dokumentów</dt><dd>Sprawdź, czy plik otwiera się poprawnie i nie jest zablokowany przez inny program, a potem uruchom generowanie ponownie. Szczegóły błędu są w logu zadania.</dd></div>
       </dl>
     </div>
   </main>

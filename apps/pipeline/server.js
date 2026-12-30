@@ -142,7 +142,7 @@ function withUploadFields(fields) {
 const runsStore = makeRunsStore({ dataDir: RUNS_DIR, log: (...args) => console.error(...args) });
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, name: 'pipeline', version: APP_VERSION });
+  res.json({ ok: true, name: 'pipeline', version: APP_VERSION, busy: runsStore.list().some(run => run.status === 'running') });
 });
 
 app.get('/api/version', (req, res) => {

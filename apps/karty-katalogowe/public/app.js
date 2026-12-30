@@ -106,7 +106,7 @@ const MODE_COPY = {
   audyty: {
     descShort: 'Audyty: dopasowuje pliki z audytami do adresu z wybranego arkusza i dokleja je do istniejących folderów klientów.',
     points: [
-      'Karty katalogowe NIE są w tym trybie dobierane.'
+      'Karty katalogowe zostają bez zmian.'
     ],
     rootPathLabel: 'Ścieżka do głównego folderu (zawiera „Projekty”)',
     placeholder: 'G:\\Dyski współdzielone\\Dział Projektowy Sanitarny\\6. Paradyż Żarnów\\Kolektory',
@@ -114,9 +114,9 @@ const MODE_COPY = {
     runningStatus: 'Kopiuję audyty...'
   },
   schematy: {
-    descShort: 'Dodaj schematy elektryczne: dopasowuje pliki schematów do mocy zestawu (i fazy, gdy trzeba) z wybranego arkusza i dokleja je do istniejących folderów klientów.',
+    descShort: 'Schematy elektryczne: dopasowuje pliki schematów do mocy zestawu (i fazy, gdy trzeba) z wybranego arkusza i dokleja je do istniejących folderów klientów.',
     points: [
-      'Karty katalogowe NIE są w tym trybie dobierane.'
+      'Karty katalogowe zostają bez zmian.'
     ],
     rootPathLabel: 'Ścieżka do głównego folderu (zawiera „Projekty”)',
     placeholder: 'G:\\Dyski współdzielone\\Dział Projektowy Sanitarny\\6. Paradyż Żarnów\\Kolektory',
@@ -124,9 +124,9 @@ const MODE_COPY = {
     runningStatus: 'Kopiuję schematy...'
   },
   'dokumenty-seryjne': {
-    descShort: 'Dodaj dokumenty seryjne: dopasowuje pliki po adresie z wybranego arkusza i dokleja je do istniejących folderów klientów.',
+    descShort: 'Dokumenty seryjne: dopasowuje pliki po adresie z wybranego arkusza i dokleja je do istniejących folderów klientów.',
     points: [
-      'Karty katalogowe NIE są w tym trybie dobierane.'
+      'Karty katalogowe zostają bez zmian.'
     ],
     rootPathLabel: 'Ścieżka do głównego folderu (zawiera „Projekty”)',
     placeholder: 'G:\\Dyski współdzielone\\Dział Projektowy Sanitarny\\6. Paradyż Żarnów\\Kolektory',
@@ -136,7 +136,7 @@ const MODE_COPY = {
   dobory: {
     descShort: 'Dobory: dopasowuje pliki doboru (np. z Dobory Varmero/myEcodan, nazwy z przedrostkiem „Dob_”) do adresu z wybranego arkusza i dokleja je do istniejących folderów klientów.',
     points: [
-      'Karty katalogowe NIE są w tym trybie dobierane.'
+      'Karty katalogowe zostają bez zmian.'
     ],
     rootPathLabel: 'Ścieżka do głównego folderu (zawiera „Projekty”)',
     placeholder: 'G:\\Dyski współdzielone\\Dział Projektowy Sanitarny\\6. Paradyż Żarnów\\Kolektory',
@@ -219,7 +219,7 @@ document.getElementById('excelFile').addEventListener('change', async (event) =>
     if (!data.sheets.length) throw new Error('Plik Excel nie ma żadnego arkusza.');
     sheetSelect.innerHTML = data.sheets.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
     sheetBox.hidden = false;
-    sheetHint.textContent = `Wczytano ${data.sheets.length} arkusz(y).`;
+    sheetHint.textContent = `Wczytano ${window.ScyzorykUI.plural(data.sheets.length, 'arkusz', 'arkusze', 'arkuszy')}.`;
   } catch (err) {
     sheetHint.textContent = 'Błąd: ' + err.message;
   }
@@ -277,7 +277,7 @@ async function runJob(dryRun) {
     if (!data.ok) throw new Error(data.message || 'Nieznany błąd.');
 
     statusEl.className = '';
-    statusEl.textContent = `Gotowe. Sprawdzono ${data.wyniki.length} wierszy.` + (dryRun ? ' (tryb podglądu — nic nie skopiowano)' : ' (skopiowano)');
+    statusEl.textContent = `Gotowe. Sprawdzono ${window.ScyzorykUI.plural(data.wyniki.length, 'wiersz', 'wiersze', 'wierszy')}.` + (dryRun ? ' To podgląd, nic nie zostało skopiowane.' : ' (skopiowano)');
 
     // Przeglad 2026-09-28: bledy i niejednoznaczne na gorze tabeli (wczesniej
     // ginely miedzy setkami "Skopiowano"), kafelki podsumowania filtruja

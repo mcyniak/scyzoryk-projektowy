@@ -25,6 +25,7 @@ const crypto = require('crypto');
 const { setupProcessDiagnostics, applyHttpTimeouts, createSerialQueue, readJsonFileNoBom, writeJsonFileNoBom, scheduleCleanup } = require('../../lib/hardening');
 const { getDataRoot, getAppDataDir } = require('../../lib/appPaths');
 const wmFolderScan = require('./src/wmFolderScan');
+const { browseFolder } = require('../../lib/folderBrowse');
 const { applySecurityHeaders, applyMutationGuard } = require('../../lib/localRequestSecurity');
 const { createTelemetryService } = require('../../lib/telemetry');
 const { estimateManualMs } = require('../../lib/timeBenchmarks');
@@ -275,7 +276,7 @@ async function zipDirectory(sourceDir, zipPath) {
   });
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, name: 'wnioski-powykonawcze', queue: wordQueue.getState() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, name: 'wnioski-powykonawcze', queue: wordQueue.getState(), busy: [...wmFolderJobs.values()].some(job => ['queued', 'running'].includes(job.status)) }));
 
 app.post('/api/jobs', heavyJobLimiter, upload.array('files', MAX_FILES), async (req, res) => {
   const jobId = crypto.randomUUID();
@@ -488,6 +489,16 @@ function isPathInsideFolder(filePath, folderPath) {
     return false;
   }
 }
+
+// Przegladarka folderow w stronie ("Przeglądaj...") - tylko odczyt nazw
+// podfolderow, ten sam modul co w pozostalych narzedziach (lib/folderBrowse.js).
+app.get('/api/browse-folder', (req, res) => {
+  try {
+    res.json({ ok: true, ...browseFolder(req.query.path) });
+  } catch (err) {
+    res.status(400).json({ ok: false, message: String(err?.message || err) });
+  }
+});
 
 // Automatyczny tryb "caly folder WM": uzytkownik podaje tylko sciezke
 // nadrzednego folderu (np. folderu inwestycji zawierajacego podfoldery WM),

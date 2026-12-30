@@ -1,68 +1,111 @@
 /* ============================================================
-   Panel glowny - style specyficzne dla tego modulu.
-   Wspolne tokeny/komponenty: /shared/tokens.css, /shared/components.css
+   Panel główny - style specyficzne dla tego modułu.
+   Wspólne tokeny/komponenty: /shared/tokens.css, /shared/components.css
    ============================================================ */
 
-/* --- Wyszukiwarka narzedzi --- */
-.tool-search { position: relative; max-width: 380px; width: 100%; }
-.tool-search .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); }
-.tool-search input { padding-left: 42px; padding-right: 60px; }
+/* --- Start: przedłużenie czerwonego paska nagłówka (rękojeść scyzoryka) --- */
+.app-header { margin-bottom: 0; }
+.start {
+  position: relative; display: flex; justify-content: space-between; gap: var(--space-8);
+  min-height: 196px; padding: var(--space-6) 0 var(--space-8); margin-bottom: var(--space-8); color: var(--header-fg);
+}
+.start::before { content: ""; position: absolute; inset: 0 calc(50% - 50vw); z-index: -1; background: var(--bg-header); }
+.start-main { flex: 1 1 auto; max-width: 620px; min-width: 0; }
+.start h1 { color: inherit; font-size: 32px; margin-bottom: var(--space-4); }
+
+.tool-search { position: relative; }
+.tool-search .icon { position: absolute; left: 18px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--text-tertiary); }
+.tool-search input { min-height: 54px; padding: 0 58px 0 50px; border-color: transparent; font-size: var(--text-md); box-shadow: 0 6px 18px rgba(60, 4, 8, .22); }
+.tool-search input:focus-visible { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, .5); }
 .tool-search kbd {
-  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-  font-size: 11px; font-weight: 700; color: var(--text-tertiary);
-  background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: 6px; padding: 2px 7px;
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%); padding: 2px 9px;
+  font-size: 12px; font-weight: 600; color: var(--text-tertiary);
+  background: var(--bg-sunken); border: 1px solid var(--border-default); border-radius: var(--radius-sm);
 }
 
-/* --- Hero --- */
-.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, .8fr); gap: var(--space-5); align-items: stretch; margin-bottom: var(--space-6); }
-.hero-main { display: flex; flex-direction: column; justify-content: center; gap: var(--space-3); }
-.hero-main h1 { max-width: 22ch; }
-.hero-main .lead { max-width: 58ch; color: var(--text-secondary); font-size: var(--text-md); }
-.hero-search-card { display: flex; flex-direction: column; gap: var(--space-3); justify-content: center; }
-.hero-search-card .stat-row { display: flex; gap: var(--space-4); }
-.hero-search-card .stat { flex: 1; }
-.hero-search-card .stat strong { display: block; font-size: var(--text-2xl); letter-spacing: -.03em; }
-.hero-search-card .stat small { color: var(--text-tertiary); font-weight: 700; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: .04em; }
-@media (max-width: 960px) { .hero { grid-template-columns: 1fr; } }
-
-/* --- Kategorie / grupy narzedzi --- */
-.tool-category { margin-top: var(--space-6); }
-.tool-category:first-of-type { margin-top: 0; }
-.tool-category-head { display: flex; align-items: center; gap: 10px; margin-bottom: var(--space-3); }
-.tool-category-head .icon { color: var(--text-tertiary); }
-.tool-category-head h2 { font-size: var(--text-md); text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
-.tool-category-head .count { color: var(--text-tertiary); font-size: var(--text-sm); font-weight: 700; }
-
-.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
-.tool-card {
-  display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5);
-  min-height: 0;
+.recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-2); margin-top: var(--space-4); font-size: var(--text-sm); }
+.recent > span { color: var(--header-fg-soft); margin-right: 2px; }
+.recent button {
+  min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--radius-full); cursor: pointer;
+  background: var(--bg-header-deep); color: var(--header-fg); font: inherit; font-weight: 600;
+  transition: background var(--duration-fast) var(--ease-standard);
 }
-.tool-card .icon-tile {
-  width: 44px; height: 44px; border-radius: var(--radius-md); display: grid; place-items: center;
-  background: var(--brand-50); color: var(--brand-600); flex: none;
+.recent button:hover { background: rgba(255, 255, 255, .2); }
+.recent button:focus-visible { outline-color: #fff; border-radius: var(--radius-full); }
+
+/* Scyzoryk wystaje poza dolną krawędź czerwieni na jasne tło strony. */
+.knife { flex: none; width: 430px; align-self: flex-end; margin: -30px 0 calc(-1 * var(--space-8) - 22px); pointer-events: none; }
+.knife-steel { fill: #eef1f5; stroke: #c3cad4; stroke-width: 1.5; }
+.knife-line { fill: none; stroke: #a9b3c0; stroke-width: 2; stroke-linecap: round; }
+.knife-lens { fill: var(--bg-header); }
+.knife-handle { fill: #d92129; stroke: #fff; stroke-width: 0; }
+.knife-shine { fill: none; stroke: #f0686d; stroke-width: 4; stroke-linecap: round; }
+.knife-pin { fill: #eef1f5; stroke: #8f0f15; stroke-width: 2; }
+.knife-mark { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1080px) { .knife { display: none; } .start-main { max-width: none; } .start { min-height: 0; } }
+
+/* --- Etapy pracy: nazwa po lewej, narzędzia po prawej --- */
+.tool-category { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-6); margin-bottom: var(--space-5); }
+.tool-category-head { padding-top: 15px; }
+.tool-category-head h2 { font-size: var(--text-md); line-height: var(--leading-snug); letter-spacing: -.01em; }
+.tool-category-head p { margin-top: 2px; font-size: var(--text-sm); line-height: var(--leading-snug); color: var(--text-tertiary); }
+
+/* Jedna powierzchnia na etap; linie między narzędziami daje 1 px odstępu. */
+.tool-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden;
+  background: var(--border-default); border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs);
 }
-.tool-card .icon-tile .icon { width: 22px; height: 22px; }
-.tool-card .card-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.tool-card h3 { font-size: var(--text-md); }
-.tool-card p { color: var(--text-secondary); font-size: var(--text-sm); line-height: var(--leading-snug); flex: 1; }
-.tool-card .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
-.tool-card .btn { padding: 0 16px; min-height: var(--hit-min); font-size: var(--text-sm); flex: none; }
-.tool-card .card-meta { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 12px; }
-.tool-card.is-offline { opacity: .62; }
-.tool-card.is-hidden-by-search { display: none; }
-.tool-card.disabled { opacity: .58; }
-.tool-card.warn { border-color: var(--danger-100); }
-.badge.online { background: var(--success-50); color: var(--success-600); }
-.badge.offline { background: var(--bg-sunken); color: var(--text-tertiary); }
-/* Dluzsze statusy (np. "awaria - sprobuj ponownie") nie moga lamac layoutu
-   karty - nadpisujemy nowrap ze wspolnego .badge i pozwalamy na zawijanie. */
-.tool-card .badge { white-space: normal; text-align: left; }
-.tool-category.is-empty-by-search { display: none; }
-.tool-search-empty { margin-top: var(--space-6); }
+.tool-card { display: flex; background: var(--bg-surface); }
+.tool-card:nth-child(odd):last-child { grid-column: 1 / -1; }
+.tool-card .button-link {
+  flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4);
+  min-height: 74px; padding: 13px var(--space-4); color: inherit; font-weight: 400; text-decoration: none;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+.tool-card .button-link:hover { background: var(--bg-hover); }
+.tool-card .button-link:focus-visible { outline-offset: -3px; border-radius: var(--radius-md); }
+.tool-icon { width: 28px; height: 28px; color: var(--text-secondary); transition: color var(--duration-fast) var(--ease-standard); }
+.tool-card .button-link:hover .tool-icon, .tool-card .button-link:focus-visible .tool-icon { color: var(--brand-text); }
+.tool-text { display: block; min-width: 0; }
+.tool-card h3 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.tool-desc { display: block; margin-top: 1px; font-size: var(--text-sm); line-height: var(--leading-snug); color: var(--text-secondary); }
+.card-meta { display: block; font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--text-tertiary); }
+.card-meta:empty { display: none; }
+.tool-card.warn .card-meta { color: var(--danger-600); font-weight: 600; }
+.tool-go { width: 18px; height: 18px; color: var(--text-tertiary); transition: transform var(--duration-fast) var(--ease-standard); }
+.tool-card .button-link:hover .tool-go { transform: translateX(3px); color: var(--brand-text); }
+
+.is-lead .tool-grid { border-color: var(--brand-100); background: var(--brand-100); }
+.is-lead .tool-card, .is-lead .button-link { background: var(--brand-50); }
+.is-lead .tool-card .button-link:hover { background: var(--brand-100); }
+.is-lead .tool-icon { color: var(--brand-text); }
+
+/* Status tylko wtedy, gdy coś mówi (działa / uruchamia się / awaria). */
+.tool-card .badge { background: none; padding: 0; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; }
+.tool-card .badge::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--gray-400); }
+.tool-card .badge.online::before { background: var(--success-500); }
+.tool-card .badge.busy::before { background: none; border: 2px solid var(--border-strong); border-top-color: var(--brand-500); width: 14px; height: 14px; animation: scz-spin .8s linear infinite; }
+.tool-card .badge.failed { color: var(--danger-600); }
+.tool-card .badge.failed::before { background: var(--danger-500); }
+
+.tool-card.is-hidden-by-search, .tool-category.is-empty-by-search { display: none; }
 .tool-search-empty:not(.is-visible) { display: none; }
+
+@media (max-width: 860px) {
+  .tool-category { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .tool-category-head { padding-top: 0; }
+}
+@media (max-width: 640px) {
+  .tool-grid { grid-template-columns: minmax(0, 1fr); }
+  .start h1 { font-size: 26px; }
+  .tool-search kbd { display: none; }
+  .tool-search input { padding-right: var(--space-4); }
+}
 
 /* --- Aktualizacje (public/update-ui.js) --- */
 #updateAvailableBtn .icon { width: 16px; height: 16px; }
+/* Pasek jest przy samej górze okna - podpowiedź musi otwierać się w dół. */
+.app-header .tooltip::after { bottom: auto; top: calc(100% + 8px); }
 #checkUpdateBtn.is-checking .icon { animation: scz-spin .8s linear infinite; }
 @keyframes scz-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+#updateCheckToast { font-size: var(--text-sm); color: var(--header-fg-soft); }

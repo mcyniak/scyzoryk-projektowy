@@ -19,7 +19,7 @@
         </a>
         <span class="app-divider"></span>
         <div class="app-current-tool">
-          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-book"/></svg>
+          <svg class="icon icon-muted"><use href="/shared/icons.svg#i-folder-in"/></svg>
           <strong>Przypisywanie plików do folderów</strong>
         </div>
       </div>
@@ -36,41 +36,34 @@
       </div>
     </header>
 
-    <section class="hero">
-      <div class="panel hero-main">
-        <div class="kicker">Pliki do folderów klientów</div>
-        <h1>Przypisywanie plików do folderów</h1>
-        <p class="lead">Wybierz rodzaj — karty katalogowe (solary/pompy) albo osobne dodanie audytów/schematów/dokumentów seryjnych/doborów — wskaż Excel i folder z projektami.</p>
+    <section class="tool-intro">
+      <div>
+        <h1>Rozłóż pliki po folderach klientów</h1>
+        <p class="lead">Karty katalogowe dobierane po UID albo audyty, schematy, dokumenty i dobory dopasowane po adresie.</p>
       </div>
-      <aside class="panel info-card">
-        <h2>Jak działa?</h2>
-        <div class="pill-list">
-          <div class="pill">Wybierz rodzaj: karty (solary/pompy) albo jeden z dodatków (audyty/schematy/dokumenty seryjne/dobory).</div>
-          <div class="pill">Wybierz plik Excel i podaj ścieżkę do głównego folderu.</div>
-          <div class="pill">Uruchom najpierw podgląd, potem kopiowanie.</div>
-        </div>
-      </aside>
+      <ol class="how-steps" aria-label="Kolejne kroki">
+        <li>Wybierz rodzaj plików</li>
+        <li>Wskaż Excel i folder</li>
+        <li>Sprawdź i skopiuj</li>
+      </ol>
     </section>
 
     <section class="panel">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">Ustawienia</h2>
-          <div class="panel-desc" id="kkModeDesc"><p>Solary: program sam dopasowuje karty katalogowe i kopiuje je do folderów klientów.</p><ul><li>Źródło kart: folder „karty” albo „wzór” znaleziony w środku głównego folderu.</li><li>Folder klienta: „Projekty\{gmina}\{id} - adres” (bez gminy, jeśli w arkuszu nie ma osobnej kolumny gminy).</li></ul></div>
+          <h2 class="panel-title">Co przypisać do folderów?</h2>
         </div>
       </div>
 
-      <div class="kk-field">
-        <label>Rodzaj</label>
-        <div class="kk-mode-row">
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="solary" id="kkModeSolary" checked> Solary (karty katalogowe)</label>
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="pompy" id="kkModePompy"> Pompy powietrzne Varmero (karty katalogowe)</label>
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="audyty" id="kkModeAudyty"> Audyty</label>
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="schematy" id="kkModeSchematy"> Dodaj schematy elektryczne</label>
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="dokumenty-seryjne" id="kkModeDokumentySeryjne"> Dodaj dokumenty seryjne</label>
-          <label class="kk-mode-option"><input type="radio" name="kkMode" value="dobory" id="kkModeDobory"> Dobory</label>
-        </div>
+      <div class="choice-row" role="radiogroup" aria-label="Rodzaj plików">
+        <label class="choice"><input type="radio" name="kkMode" value="solary" id="kkModeSolary" checked> Karty katalogowe: solary</label>
+        <label class="choice"><input type="radio" name="kkMode" value="pompy" id="kkModePompy"> Karty katalogowe: pompy Varmero</label>
+        <label class="choice"><input type="radio" name="kkMode" value="audyty" id="kkModeAudyty"> Audyty</label>
+        <label class="choice"><input type="radio" name="kkMode" value="schematy" id="kkModeSchematy"> Schematy elektryczne</label>
+        <label class="choice"><input type="radio" name="kkMode" value="dokumenty-seryjne" id="kkModeDokumentySeryjne"> Dokumenty seryjne</label>
+        <label class="choice"><input type="radio" name="kkMode" value="dobory" id="kkModeDobory"> Dobory</label>
       </div>
+      <div class="panel-desc kk-mode-desc" id="kkModeDesc"></div>
 
       <div class="kk-field">
         <label for="excelFile" id="kkExcelLabel">Plik Excel (.xlsx)</label>
@@ -81,7 +74,7 @@
       <div class="kk-field" id="kkSheetBox" hidden>
         <label for="sheetSelect">Arkusz</label>
         <select id="sheetSelect"></select>
-        <p class="kk-hint">Wybierz arkusz, który zawiera dane (kolumny: LP gminy, Adres, UID/Rodzaj zestawu...) - nazwa arkusza może być dowolna, program już jej nie zgaduje.</p>
+        <p class="kk-hint">Wybierz arkusz, który zawiera dane (kolumny: LP gminy, Adres, UID/Rodzaj zestawu...) - nazwa arkusza może być dowolna.</p>
       </div>
 
       <div class="kk-field">
@@ -93,7 +86,7 @@
       </div>
 
       <div id="kkAudytySection" class="kk-field" hidden>
-        <label>Audyty PV</label>
+        <span class="label">Audyty PV: plik ZIP albo folder</span>
         <div class="kk-dodatek-row">
           <input type="file" id="audytyZipInput" accept=".zip">
           <span class="kk-or">albo</span>
@@ -102,11 +95,11 @@
             <button type="button" class="btn btn-secondary kk-browse-btn" data-browse-target="audytyPathInput">Przeglądaj...</button>
           </div>
         </div>
-        <p class="kk-hint">Karty katalogowe NIE są w tym trybie w ogóle dobierane/kopiowane - tylko audyty. Brak dopasowania dla adresu daje w wyniku status „Brak”, nie błąd.</p>
+        <p class="kk-hint">Skopiowane zostaną tylko audyty. Adres bez dopasowania dostanie status „Brak”.</p>
       </div>
 
       <div id="kkSchematySection" class="kk-field" hidden>
-        <label>Schematy elektryczne</label>
+        <span class="label">Schematy elektryczne: plik ZIP albo folder</span>
         <div class="kk-dodatek-row">
           <input type="file" id="schematyZipInput" accept=".zip">
           <span class="kk-or">albo</span>
@@ -115,11 +108,11 @@
             <button type="button" class="btn btn-secondary kk-browse-btn" data-browse-target="schematyPathInput">Przeglądaj...</button>
           </div>
         </div>
-        <p class="kk-hint">Karty katalogowe NIE są w tym trybie w ogóle dobierane/kopiowane - tylko schematy. Brak dopasowania dla mocy daje w wyniku status „Brak”, nie błąd.</p>
+        <p class="kk-hint">Skopiowane zostaną tylko schematy. Moc bez dopasowania dostanie status „Brak”.</p>
       </div>
 
       <div id="kkDokumentySeryjneSection" class="kk-field" hidden>
-        <label>Dokumenty seryjne</label>
+        <span class="label">Dokumenty seryjne: plik ZIP albo folder</span>
         <div class="kk-dodatek-row">
           <input type="file" id="dokumentySeryjneZipInput" accept=".zip">
           <span class="kk-or">albo</span>
@@ -128,11 +121,11 @@
             <button type="button" class="btn btn-secondary kk-browse-btn" data-browse-target="dokumentySeryjnePathInput">Przeglądaj...</button>
           </div>
         </div>
-        <p class="kk-hint">Karty katalogowe NIE są w tym trybie w ogóle dobierane/kopiowane - tylko dokumenty seryjne. Brak dopasowania dla adresu daje w wyniku status „Brak”, nie błąd.</p>
+        <p class="kk-hint">Skopiowane zostaną tylko dokumenty seryjne. Adres bez dopasowania dostanie status „Brak”.</p>
       </div>
 
       <div id="kkDoborySection" class="kk-field" hidden>
-        <label>Dobory</label>
+        <span class="label">Dobory: plik ZIP albo folder</span>
         <div class="kk-dodatek-row">
           <input type="file" id="doboryZipInput" accept=".zip">
           <span class="kk-or">albo</span>
@@ -141,7 +134,7 @@
             <button type="button" class="btn btn-secondary kk-browse-btn" data-browse-target="doboryPathInput">Przeglądaj...</button>
           </div>
         </div>
-        <p class="kk-hint">Karty katalogowe NIE są w tym trybie w ogóle dobierane/kopiowane - tylko dobory. Brak dopasowania dla adresu daje w wyniku status „Brak”, nie błąd.</p>
+        <p class="kk-hint">Skopiowane zostaną tylko dobory. Adres bez dopasowania dostanie status „Brak”.</p>
       </div>
 
       <div class="controls">

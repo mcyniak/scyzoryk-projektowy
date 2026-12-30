@@ -488,7 +488,7 @@ function renderActiveEditor() {
             <input id="textColorInput" type="color" value="${escapeAttr(stamp.textColor)}" />
           </label>
           <label class="field">
-            <span>Rozmiar tekstu</span>
+            <span>Rozmiar tekstu (0 = auto)</span>
             <input id="fontSizeInput" type="number" min="0" max="96" value="${Number(stamp.fontSize) || 0}" />
           </label>
         </div>
@@ -1307,7 +1307,7 @@ form.addEventListener('submit', async event => {
     // Serwer nie znalazl czcionki Windows Arial (bardzo nietypowe) - tekst
     // pieczatki stracil polskie znaki w wynikowym pliku, patrz server.js#loadTextFont.
     setStatus(fontFallback
-      ? 'Gotowe, ale brakowało czcionki z polskimi znakami na serwerze - sprawdź, czy tekst pieczatki w pobranym pliku wygląda poprawnie.'
+      ? 'Gotowe, ale brakowało czcionki z polskimi znakami na serwerze - sprawdź, czy tekst pieczątki w pobranym pliku wygląda poprawnie.'
       : 'Gotowe. Plik powinien się pobrać.', fontFallback ? true : 'ok');
   } catch (err) {
     console.error(err);

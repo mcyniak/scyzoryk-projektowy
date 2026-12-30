@@ -58,7 +58,7 @@ const APPS_DIR = path.join(ROOT, 'apps');
 
 function readText(p) { return fs.readFileSync(p, 'utf8'); }
 
-test('standard UI: kazda apka - index.html z shared CSS, headerem (Pomoc -> pomoc.html, Panel glowny), hero (kicker/h1/lead)', () => {
+test('standard UI: kazda apka - index.html z shared CSS, headerem (Pomoc -> pomoc.html, Panel glowny), zwartym wstepem (tool-intro/h1/lead)', () => {
   const apps = fs.readdirSync(APPS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
   assert.ok(apps.length >= 10, `oczekiwano co najmniej 10 apek, znaleziono ${apps.length}`);
   const problems = [];
@@ -75,11 +75,15 @@ test('standard UI: kazda apka - index.html z shared CSS, headerem (Pomoc -> pomo
       'href="pomoc.html"',
       'data-main-link',
       'data-theme-toggle',
-      'class="kicker"',
+      'class="tool-intro"',
       '<h1',
       'class="lead"'
     ]) {
       if (!c.includes(needle)) problems.push(`${app}: index.html brak "${needle}"`);
+    }
+    // 2026-12-30: dwie duze karty "hero" spychaly formularz pod krawedz ekranu.
+    for (const old of ['class="kicker"', 'class="hero"', 'pill-list']) {
+      if (c.includes(old)) problems.push(`${app}: index.html ma stary, duzy naglowek (${old})`);
     }
     const pomoc = path.join(pub, 'pomoc.html');
     if (!fs.existsSync(pomoc)) { problems.push(`${app}: brak public/pomoc.html`); continue; }
@@ -123,4 +127,45 @@ test('standard UI: zaden tekst podpowiedzi (field-help/panel-desc/hint) na stron
     }
   }
   assert.deepEqual(tooLong, [], `podpowiedzi przekraczajace ${MAX_INDEX_HINT_LEN} znakow (przenies do pomoc.html):\n${tooLong.join('\n')}`);
+});
+
+// 2026-12-30: w Pieczatkach PDF pole #pdfs mialo `required`, a app.js czysci je
+// zaraz po wyborze plikow (value = ''), wiec przegladarka po cichu blokowala
+// KAZDE wyslanie formularza ("invalid form control is not focusable") - narzedzie
+// nie dzialalo w ogole. Regula .primary { background: surface } robila dodatkowo
+// z przycisku bialy napis na bialym tle.
+test('Pieczatki: pole PDF czyszczone przez JS nie jest required, a przycisk wysylania ma tlo przycisku', () => {
+  const pub = path.join(APPS_DIR, 'pieczatki-pdf', 'public');
+  const input = readText(path.join(pub, 'index.html')).match(/<input id="pdfs"[^>]*>/)[0];
+  assert.match(readText(path.join(pub, 'app.js')), /pdfInput\.value = ''/);
+  assert.doesNotMatch(input, /\brequired\b/);
+  assert.doesNotMatch(readText(path.join(pub, 'app.css')), /^\.(?:primary|btn-primary)\s*\{[^}]*background/m);
+});
+
+test('kazda ikona uzyta w HTML istnieje w shared-styles/icons.svg (i plik jest poprawny)', () => {
+  const sprite = readText(path.join(ROOT, 'shared-styles', 'icons.svg'));
+  const withoutComments = sprite.replace(/<!--[\s\S]*?-->/g, '');
+  const known = new Set([...withoutComments.matchAll(/<symbol id="(i-[\w-]+)"/g)].map(m => m[1]));
+  const missing = [];
+  for (const file of findHtmlFilesWithThemeToggle(ROOT)) {
+    for (const m of readText(file).matchAll(/icons\.svg#(i-[\w-]+)/g)) if (!known.has(m[1])) missing.push(`${path.relative(ROOT, file)}: ${m[1]}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+test('panel pokazuje kazda aplikacje z apps/ dokladnie raz', () => {
+  const panel = readText(path.join(ROOT, 'public', 'index.html'));
+  const shown = [...panel.matchAll(/data-app="([\w-]+)"/g)].map(m => m[1]).sort();
+  const apps = fs.readdirSync(APPS_DIR, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
+  assert.deepEqual(shown, apps);
+});
+
+test('Nazywarka skanow: sciezka skanera jest wylaczona z podpowiedzi ostatnich folderow', () => {
+  assert.match(readText(path.join(APPS_DIR, 'nazywarka-skanow', 'public', 'index.html')), /id="folderPathInput"[^>]*data-no-path-history/);
+  assert.match(readText(path.join(ROOT, 'shared-styles', 'theme.js')), /data-no-path-history/);
+});
+
+test('Wnioski: tryb folderu WM ma przycisk Przegladaj i endpoint /api/browse-folder', () => {
+  assert.match(readText(path.join(APPS_DIR, 'wnioski-powykonawcze', 'public', 'index.html')), /id="browseFolderBtn"/);
+  assert.match(readText(path.join(APPS_DIR, 'wnioski-powykonawcze', 'server.js')), /app\.get\('\/api\/browse-folder'/);
 });
