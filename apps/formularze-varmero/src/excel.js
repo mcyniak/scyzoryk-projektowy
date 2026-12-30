@@ -36,7 +36,10 @@ const COLUMN_VARIANTS = {
   ozc: ['ozc'],
   radiatorsPercent: ['ogrzewanie grzejnikowe', 'udzial ogrzew grzejnik', 'udzial ogrzewania grzejnikowego'],
   floorPercent: ['ogrzewanie podlogowe', 'udzial ogrzew podlog', 'udzial ogrzewania plaszczyznowego'],
-  pumpType: ['rodzaj pompy']
+  pumpType: ['rodzaj pompy'],
+  pumpModel: ['model pompy'],
+  // NIE "Moc pompy z gminy" - to zyczenie z wniosku, nie dobor projektanta.
+  selectedPowerKw: ['moc dobrana']
 };
 
 // Kalkulator Varmero (VPM) jest WYLACZNIE dla pomp powietrznych
@@ -57,6 +60,11 @@ function isAirSourcePump(rawValue) {
   return AIR_SOURCE_PATTERN.test(value);
 }
 
+// Pola, po ktorych wybieramy pompe: tylko naglowek ZAWIERAJACY pelna nazwe.
+// Dopasowanie w druga strone (naglowek "Moc" pasujacy do "moc dobrana")
+// podstawiloby cicho moc z wniosku gminy.
+const STRICT_FIELDS = new Set(['pumpModel', 'selectedPowerKw']);
+
 function getCell(row, headerIndex, field) {
   const variants = COLUMN_VARIANTS[field] || [];
   for (const variant of variants) {
@@ -67,7 +75,7 @@ function getCell(row, headerIndex, field) {
   // wariant nie trafil dokladnie.
   for (const [header, idx] of headerIndex) {
     for (const variant of variants) {
-      if (header.includes(variant) || variant.includes(header)) return row[idx];
+      if (header.includes(variant) || (!STRICT_FIELDS.has(field) && variant.includes(header))) return row[idx];
     }
   }
   return undefined;
@@ -139,6 +147,7 @@ export async function readTabelaAdresowa(filePath, { gminaName, postalCode, zone
     notAirSourcePump: 0,
     missingOzc: 0,
     invalidOzc: 0,
+    unknownPumpModel: 0,
     missingLp: 0,
     duplicateLp: 0
   };
@@ -182,9 +191,16 @@ export async function readTabelaAdresowa(filePath, { gminaName, postalCode, zone
     const radiatorsRaw = getCell(row, headerIndex, 'radiatorsPercent');
     const floorRaw = getCell(row, headerIndex, 'floorPercent');
 
-    const result = calculate({ ozc: ozcRaw, radiatorsPercent: radiatorsRaw, floorPercent: floorRaw });
+    const result = calculate({
+      ozc: ozcRaw,
+      radiatorsPercent: radiatorsRaw,
+      floorPercent: floorRaw,
+      pumpModel: getCell(row, headerIndex, 'pumpModel'),
+      selectedPowerKw: getCell(row, headerIndex, 'selectedPowerKw')
+    });
     if (!result.calculated.valid) {
       if (String(ozcRaw ?? '').trim() === '') skipped.missingOzc += 1;
+      else if (result.calculated.unknownPumpModel) skipped.unknownPumpModel += 1;
       else skipped.invalidOzc += 1;
       continue;
     }

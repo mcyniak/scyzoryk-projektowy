@@ -517,7 +517,7 @@ async function loadAddressPreview() {
     const skippedTotal = Object.values(skipped).reduce((a, b) => a + Number(b || 0), 0);
     const skipLabels = {
       empty: 'puste wiersze', missingAddress: 'brak adresu', notAirSourcePump: 'nie pompa powietrzna (Powietrze-woda)',
-      missingOzc: 'brak OZC', invalidOzc: 'niepoprawne OZC', missingLp: 'puste LP (kolumna jest, komórka nie)', duplicateLp: 'zduplikowany numer LP'
+      missingOzc: 'brak OZC', invalidOzc: 'niepoprawne OZC lub udział ogrzewania', unknownPumpModel: 'w kolumnie „Model pompy” jest inna pompa niż Varmero VPM', missingLp: 'puste LP (kolumna jest, komórka nie)', duplicateLp: 'zduplikowany numer LP'
     };
     const skipBreakdown = Object.entries(skipped)
       .filter(([, count]) => Number(count) > 0)
@@ -549,14 +549,15 @@ function renderAddressRows() {
   const rows = filteredPreviewRecords();
   document.querySelector('#addressRows').innerHTML = rows.map(row => {
     const checked = selectedRows.has(row.rowNumber);
-    const deviceLabel = row.device?.model ? `${row.device.model}${row.device.needsConfirmation ? ' (do potwierdzenia)' : ''}` : '';
+    const deviceLabel = row.device?.model ? `${row.device.model}${row.device.source === 'tabela' ? ' (z tabeli)' : ' (dobrane z OZC)'}${row.device.needsConfirmation ? ' – do sprawdzenia' : ''}` : '';
     const details = [row.ozcKw ? `OZC: ${escapeHtml(String(row.ozcKw))} kW` : '', deviceLabel ? escapeHtml(deviceLabel) : ''].filter(Boolean).join(' · ');
+    const deviceNote = row.device?.needsConfirmation ? row.device.reason : '';
     return `<tr class="record-row ${checked ? '' : 'unselected'}" data-row-number="${row.rowNumber}">`
       + `<td><input type="checkbox" ${checked ? 'checked' : ''} aria-label="Wybierz adres" /></td>`
       + `<td>${escapeHtml(String(row.lp ?? row.rowNumber ?? ''))}</td>`
       + `<td>${escapeHtml(row.name || '')}</td>`
       + `<td><strong>${escapeHtml(row.address || '')}</strong></td>`
-      + `<td>${details || '<span class="small">-</span>'}</td>`
+      + `<td>${details || '<span class="small">-</span>'}${deviceNote ? `<br><span class="small">${escapeHtml(deviceNote)}</span>` : ''}</td>`
       + `</tr>`;
   }).join('') || '<tr><td colspan="5">Brak adresów dla obecnego filtra.</td></tr>';
   updateSelectedSummary();

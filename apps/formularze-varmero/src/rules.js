@@ -41,27 +41,80 @@ export function chooseHeatingType(radiatorsPercent, floorPercent) {
   return 'ogrzewanie podłogowe 35 ℃';
 }
 
-// UWAGA: progi mocy ponizej sa TYMCZASOWE, wywnioskowane wylacznie z nazw
-// modeli (VPM 9008/9012/9020 ~ 8/12/20 kW), NIE z realnej karty katalogowej
-// Varmero - do potwierdzenia przed pierwszym prawdziwym uzyciem (patrz plan,
-// sekcja "Wybor urzadzenia"). Dlatego kazdy wynik niesie needsConfirmation:true
-// - UI/finalizacja musi to pokazac uzytkownikowi, nie ufac po cichu.
+// Model pompy wybiera PROJEKTANT i wpisuje go w tabeli adresowej (kolumna
+// "Model pompy", obok "Moc dobrana") - to jest zrodlo prawdy. Do 1.9.0 program
+// tej kolumny w ogole nie czytal i dobieral model sam, z progow 8/12/20 kW
+// zgadnietych z nazw modeli. Zgloszenie Anity z 2026-12-30 (Stary Sacz): 23 ze
+// 105 adresow dostaly pompe o rozmiar za duza (OZC 9,161 -> 9012 zamiast 9008,
+// OZC 13,057 -> 9020 zamiast 9012). Zadnym progiem nie da sie tego odtworzyc:
+// w tej samej tabeli OZC 9,12 ma VPM9012, a 9,161 ma VPM9008.
+//
+// maxOzcKw sluzy WYLACZNIE tabelom bez wpisanego modelu. Wartosci sa
+// wyprowadzone z decyzji projektanta w tej tabeli (9008 do ok. 9,1 kW, 9012 do
+// 13,716, 9020 od 14,545), nie z karty katalogowej - dlatego taki wynik zawsze
+// niesie needsConfirmation:true.
 const VPM_MODELS = [
-  { model: 'VPM 9008', capacityKw: 8 },
-  { model: 'VPM 9012', capacityKw: 12 },
-  { model: 'VPM 9020', capacityKw: 20 }
+  { model: 'VPM 9008', nominalKw: 8, maxOzcKw: 9.1 },
+  { model: 'VPM 9012', nominalKw: 12, maxOzcKw: 14 },
+  { model: 'VPM 9020', nominalKw: 20, maxOzcKw: 20 }
 ];
 
 export function chooseVpmModel(ozcKw) {
-  const fit = VPM_MODELS.find(m => m.capacityKw >= ozcKw);
+  const fit = VPM_MODELS.find(m => m.maxOzcKw >= ozcKw);
   const chosen = fit || VPM_MODELS[VPM_MODELS.length - 1];
   return {
     model: chosen.model,
+    source: 'ozc',
     needsConfirmation: true,
     reason: fit
-      ? `Dobrano najmniejszy model pokrywający ${ozcKw} kW (progi mocy tymczasowe, do potwierdzenia).`
-      : `Zapotrzebowanie ${ozcKw} kW przekracza największy skatalogowany model - wymaga ręcznego sprawdzenia.`
+      ? `Brak modelu w tabeli - dobrano orientacyjnie z OZC ${ozcKw} kW, sprawdź przed zgłoszeniem.`
+      : `Zapotrzebowanie ${ozcKw} kW przekracza największy model - wymaga ręcznego sprawdzenia.`
   };
+}
+
+// "VPM9008", "VPM 9008", "Varmero VPM-9008", "9008" -> "VPM 9008" (dokladnie
+// tekst opcji w kalkulatorze). Kazdy inny wpis (inny producent, dwa modele
+// naraz, "2xVPM9020") -> null: nie zgadujemy, co autor mial na mysli.
+export function parseVpmModel(value) {
+  const compact = String(value ?? '').toUpperCase().replace(/[\s\-_]+/g, '');
+  const match = /^(?:VARMERO)?(?:VPM)?(9008|9012|9020)$/.exec(compact);
+  return match ? `VPM ${match[1]}` : null;
+}
+
+function isBlankCell(value) {
+  return /^[\s\-–—]*$/.test(String(value ?? ''));
+}
+
+// Kolejnosc: "Model pompy" > "Moc dobrana" (8/12/20) > orientacyjnie z OZC.
+// Wpisany, ale nierozpoznany model (np. Mitsubishi PUZ-SHWM...) to BLAD, a nie
+// powod do dobierania z OZC - inaczej do Varmero poszloby prawdziwe zgloszenie
+// na pompe, ktorej nikt nie wybral.
+export function resolveVpmDevice({ ozcKw, pumpModel, selectedPowerKw }) {
+  const power = parseStrictDecimal(selectedPowerKw);
+  const byPower = power.valid && power.present ? VPM_MODELS.find(m => m.nominalKw === power.value) : null;
+
+  if (!isBlankCell(pumpModel)) {
+    const model = parseVpmModel(pumpModel);
+    if (!model) {
+      return { device: null, error: `Model pompy "${String(pumpModel).trim()}" w tabeli nie jest modelem Varmero VPM 9008, 9012 ani 9020.` };
+    }
+    const conflict = Boolean(byPower && byPower.model !== model);
+    return {
+      device: {
+        model,
+        source: 'tabela',
+        needsConfirmation: conflict,
+        reason: conflict
+          ? `Tabela jest niespójna: model ${model}, ale moc dobrana ${power.value} kW. Użyto modelu.`
+          : 'Model z kolumny "Model pompy" w tabeli.'
+      },
+      error: null
+    };
+  }
+  if (byPower) {
+    return { device: { model: byPower.model, source: 'tabela', needsConfirmation: false, reason: 'Model z kolumny "Moc dobrana" w tabeli.' }, error: null };
+  }
+  return { device: chooseVpmModel(ozcKw), error: null };
 }
 
 // Druga warstwa obrony (jak w Ecodanie) - nigdy nie pozwalamy automatyzacji
@@ -77,10 +130,13 @@ export function calculate(input) {
 
   const valid = errors.length === 0;
   const heatingType = valid ? chooseHeatingType(radiators.percent, floor.percent) : null;
-  const device = valid ? chooseVpmModel(ozc.ozcKw) : null;
+  const resolved = valid
+    ? resolveVpmDevice({ ozcKw: ozc.ozcKw, pumpModel: input?.pumpModel, selectedPowerKw: input?.selectedPowerKw })
+    : { device: null, error: null };
+  if (resolved.error) errors.push(resolved.error);
 
   return {
     input: { ozcKw: ozc.ozcKw, radiatorsPercent: radiators.percent, floorPercent: floor.percent },
-    calculated: { heatingType, device, errors, valid }
+    calculated: { heatingType, device: resolved.device, errors, valid: errors.length === 0, unknownPumpModel: Boolean(resolved.error) }
   };
 }

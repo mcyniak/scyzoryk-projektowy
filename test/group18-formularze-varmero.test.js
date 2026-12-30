@@ -36,11 +36,39 @@ test('rules.js chooseHeatingType: wiekszosc grzejnikowa -> 55C, wiekszosc/rownow
   assert.equal(chooseHeatingType(50, 50), 'ogrzewanie podłogowe 35 ℃');
 });
 
-test('rules.js chooseVpmModel: dobiera najmniejszy model pokrywajacy OZC, zawsze needsConfirmation', async () => {
+test('rules.js chooseVpmModel: awaryjny dobor z OZC nie zawyza modelu i zawsze wymaga potwierdzenia', async () => {
   const { chooseVpmModel } = await importSrc('rules.js');
-  assert.equal(chooseVpmModel(9.38).model, 'VPM 9012');
-  assert.equal(chooseVpmModel(24.68).model, 'VPM 9020');
-  assert.equal(chooseVpmModel(5).needsConfirmation, true);
+  // Granice z decyzji projektanta w realnej tabeli (Stary Sacz, 2026-12-30).
+  for (const [ozc, model] of [[5, 'VPM 9008'], [8.1, 'VPM 9008'], [8.903, 'VPM 9008'], [9.38, 'VPM 9012'],
+    [12.026, 'VPM 9012'], [13.716, 'VPM 9012'], [14.545, 'VPM 9020'], [24.68, 'VPM 9020']]) {
+    const device = chooseVpmModel(ozc);
+    assert.equal(device.model, model, `OZC ${ozc}`);
+    assert.equal(device.needsConfirmation, true);
+    assert.equal(device.source, 'ozc');
+  }
+});
+
+test('rules.js parseVpmModel: rozne zapisy VPM, a obcy lub niejednoznaczny model -> null', async () => {
+  const { parseVpmModel } = await importSrc('rules.js');
+  for (const zapis of ['VPM9008', 'VPM 9008', 'vpm-9008', ' Varmero VPM 9008 ', 9008]) assert.equal(parseVpmModel(zapis), 'VPM 9008', String(zapis));
+  for (const zapis of ['PUZ-SHWM120YAA', '2xVPM9020', 'VPM9012/VPM9020', 'VPM9016', '', null]) assert.equal(parseVpmModel(zapis), null, String(zapis));
+});
+
+test('rules.js calculate: model z tabeli ma pierwszenstwo przed OZC, potem "Moc dobrana", na koncu OZC', async () => {
+  const { calculate } = await importSrc('rules.js');
+  const dobierz = extra => calculate({ ozc: 13.057, radiatorsPercent: 100, floorPercent: 0, ...extra }).calculated;
+
+  assert.deepEqual([dobierz({ pumpModel: 'VPM9008' }).device.model, dobierz({ pumpModel: 'VPM9008' }).device.needsConfirmation], ['VPM 9008', false]);
+  assert.equal(dobierz({ pumpModel: '', selectedPowerKw: 20 }).device.model, 'VPM 9020');
+  assert.equal(dobierz({ pumpModel: '-', selectedPowerKw: null }).device.source, 'ozc');
+
+  const niespojne = dobierz({ pumpModel: 'VPM9012', selectedPowerKw: 20 }).device;
+  assert.equal(niespojne.model, 'VPM 9012');
+  assert.equal(niespojne.needsConfirmation, true);
+
+  const obca = dobierz({ pumpModel: 'PUZ-SHWM120YAA', selectedPowerKw: 12 });
+  assert.equal(obca.valid, false);
+  assert.equal(obca.device, null);
 });
 
 test('rules.js calculate: brak OZC oznacza niepoprawny wynik, nie domyslna wartosc', async () => {
@@ -97,6 +125,54 @@ test('excel.js readTabelaAdresowa: czyta OZC/procenty ogrzewania, pomija wiersze
   assert.equal(result.skipped.empty, 1);
 
   await fsp.rm(dir, { recursive: true, force: true });
+});
+
+test('excel.js readTabelaAdresowa: model pompy pochodzi z tabeli, nie z OZC (zgloszenie 2026-12-30, Stary Sacz - pompy o rozmiar za duze)', async () => {
+  const XLSX = require(path.join(__dirname, '..', 'apps', 'ocr-audytow', 'node_modules', 'xlsx'));
+  const dir = await makeTempDir();
+  const fixturePath = path.join(dir, 'fixture.xlsx');
+  // Naglowki i liczby jak w realnej tabeli, dane osobowe zmyslone.
+  const wiersz = (lp, gmina, model, moc, ozc) => [lp, `Osoba ${lp}`, `Testowa ${lp}`, 'powietrze-woda', gmina, model, moc, 70, 30, ozc];
+  const rows = [
+    ['LP', 'Imię i Nazwisko', 'Adres', 'Rodzaj pompy', 'Moc pompy z gminy', 'Model pompy', 'Moc dobrana', 'Udział ogrzew. grzejnik.', 'Udział ogrzew. podłog.', 'OZC'],
+    wiersz(1, 16, 'VPM9008', 8, 9.161),
+    wiersz(2, 16, 'VPM9012', 12, 13.057),
+    wiersz(3, 12, 'VPM9020', 20, 14.85),
+    wiersz(4, 8, 'VPM9008', 8, 8.1),
+    wiersz(5, 12, 'VPM9012', 12, 9.12),
+    wiersz(6, 20, '', 12, 11.41),
+    wiersz(7, 20, '', '', 8.5),
+    wiersz(8, 12, 'PUZ-SHWM120YAA', 12, 11)
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'PC Testowo');
+  XLSX.writeFile(wb, fixturePath);
+
+  const { readTabelaAdresowa } = await importSrc('excel.js');
+  const result = await readTabelaAdresowa(fixturePath, { zone: '3' });
+
+  assert.deepEqual(result.records.map(r => [r.lp, r.calculated.device.model, r.calculated.device.source]), [
+    ['1', 'VPM 9008', 'tabela'],
+    ['2', 'VPM 9012', 'tabela'],
+    ['3', 'VPM 9020', 'tabela'],
+    ['4', 'VPM 9008', 'tabela'],
+    ['5', 'VPM 9012', 'tabela'],
+    ['6', 'VPM 9012', 'tabela'],
+    ['7', 'VPM 9008', 'ozc'] // moc z gminy (20) nigdy nie decyduje o modelu
+  ]);
+  assert.equal(result.skipped.unknownPumpModel, 1);
+  assert.equal(result.skipped.invalidOzc, 0);
+  await fsp.rm(dir, { recursive: true, force: true });
+});
+
+test('steps.js fillCalculatorForm: do kalkulatora trafia dokladnie model z tabeli', async () => {
+  const { calculate } = await importSrc('rules.js');
+  const { fillCalculatorForm } = await importSrc('automation', 'steps.js');
+  const wybrane = [];
+  const page = { getByLabel: label => ({ fill: async () => {}, isChecked: async () => true, selectOption: async v => { wybrane.push([String(label), v]); } }) };
+  const { calculated } = calculate({ ozc: 9.161, radiatorsPercent: 70, floorPercent: 30, pumpModel: 'VPM9008', selectedPowerKw: 8 });
+  await fillCalculatorForm(page, { input: { ozcKw: 9.161, zone: 3 }, calculated }, 'test@example.com');
+  assert.equal(wybrane.find(([label]) => label.includes('Dostępne urządzenia'))[1], 'VPM 9008');
 });
 
 test('excel.js readTabelaAdresowa: kolumna LP obecna ale pusta w konkretnym wierszu jest pomijana (skipped.missingLp), nie podstawia cicho numeru wiersza (ten sam blad co naprawiony w tworzenie-folderow/drukarka-projekty)', async () => {
